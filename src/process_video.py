@@ -54,9 +54,9 @@ def main() -> None:
                 break
             lane = detector.detect(frame)
             lost += not lane.ok
-            wheel, speed = ctrl.update(lane, w)
+            wheel, speed = ctrl.update(lane, w, h)
             out.writerow([f"{frame_idx / fps:.3f}", frame_idx, wheel, speed])
-            vis = draw_overlay(frame, lane, wheel, speed)
+            vis = draw_overlay(frame, lane, wheel, speed, ctrl.target)
             writer.write(vis)
             if mask_writer:
                 mask_writer.write(cv2.cvtColor(line_mask(frame), cv2.COLOR_GRAY2BGR))

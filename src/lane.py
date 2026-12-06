@@ -1,12 +1,16 @@
-"""Lane-center detection + simple steering/speed controller for an FPV RC car.
+"""Middle-line detection + simple steering/speed controller for an FPV RC car.
+
+The course track is a WHITE mat with BLACK solid edge lines and a BLACK DASHED
+middle line. Like the example in the assignment, the "middle line" we draw in
+yellow is that dashed line, and the car follows it.
 
 KISS pipeline (one frame in -> wheel% and speed% out):
-  1. Take the bottom part of the image (the road right in front of the car).
-  2. Make a mask of the lane-line pixels (bright / white / yellow tape).
-  3. On a few horizontal scan-lines find the left and right lane edge.
-  4. Middle line = midpoint between the edges (yellow in the overlay).
-  5. Controller: how far the middle line is from the image center -> wheel%,
-     and the sharper the turn -> the lower the speed%.
+  1. Mask the black line pixels that lie on the white mat.
+  2. Split the mask into blobs. Small blobs = dashes, long blobs = edge lines.
+  3. Chain the dashes from the car forward -> the middle line (yellow).
+  4. Controller ("follow the carrot"): pick a point on the middle line a bit
+     ahead of the car and turn the wheel toward it. The sharper the turn,
+     the lower the speed.
 
 Conventions (same as the assignment example):
   wheel 50% = straight, >50% = right, <50% = left (55% = a bit right).
@@ -14,106 +18,156 @@ Conventions (same as the assignment example):
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import math
+from dataclasses import dataclass
 
 import cv2
 import numpy as np
 
 # ---------------------------------------------------------------- settings --
-# Tune these to the real track (open a frame and look at the mask with --debug).
+# All the numbers you may want to tune are here. Use --debug to see the mask.
 CFG = {
-    "roi_top": 0.55,          # use the image from 55% height down to the bottom
-    "n_scanlines": 10,        # how many horizontal rows we sample
-    "v_min": 170,             # line pixels: brightness (HSV V) at least this
-    "s_max": 70,              # ...and low saturation (white)  -- OR --
-    "yellow_h": (15, 40),     # ...a yellow hue
-    "min_pixels": 3,          # a row needs this many line pixels to count
-    "kp": 1.3,                # steering gain on lateral offset
-    "kh": 0.6,                # steering gain on heading (line slope)
-    "speed_max": 60,          # % on a straight
-    "speed_min": 30,          # % in the sharpest turn
-    "smooth": 0.5,            # 0 = no smoothing, 0.9 = very smooth
+    # where the mat is in the image (fractions of the image height)
+    "roi_top": 0.50,
+    "roi_bottom": 0.98,
+    "white_frac": 0.80,     # mat = brighter than 80% of the ROI's bright level
+    "dark_frac": 0.50,      # line = darker than 50% of the bright level, inside the mat
+    # what counts as a dash (fractions of the image width / pixels)
+    "dash_min_area": 6,
+    "dash_max_area": 2500,
+    "dash_max_size": 0.13,  # a dash's bounding box is smaller than 13% of the width
+    "max_step": 0.22,       # max jump between two dashes in the chain (x width)
+    "max_turn_deg": 70,     # the chain may not bend more than this between dashes
+    "max_dashes": 8,
+    # controller
+    "lookahead": 0.30,      # target point at least 30% of the image height ahead
+    "max_angle_deg": 55,    # turning toward a point 55 deg off -> full lock (0% / 100%)
+    "gain": 1.0,
+    "speed_max": 60,        # % on a straight
+    "speed_min": 30,        # % in the sharpest turn
+    "smooth": 0.5,          # 0 = no smoothing, 0.9 = very smooth
+    "lost_frames": 10,      # keep the last middle line this many frames, then slow down
 }
 
 
 @dataclass
 class LaneResult:
-    center_pts: list[tuple[int, int]]      # (x, y) points of the middle line
-    left_pts: list[tuple[int, int]]
-    right_pts: list[tuple[int, int]]
-    ok: bool                               # did we see the lane at all?
+    center_pts: list[tuple[int, int]]   # the middle line (dash centers), from the car forward
+    edge_pts: list[tuple[int, int]]     # sample points on the solid edge lines (for display)
+    ok: bool                            # do we see the middle line?
 
 
 def line_mask(frame: np.ndarray) -> np.ndarray:
-    """Binary mask (255 = lane-line pixel)."""
-    hsv = cv2.cvtColor(cv2.GaussianBlur(frame, (5, 5), 0), cv2.COLOR_BGR2HSV)
-    h, s, v = cv2.split(hsv)
-    white = (v >= CFG["v_min"]) & (s <= CFG["s_max"])
-    yellow = (h >= CFG["yellow_h"][0]) & (h <= CFG["yellow_h"][1]) & (s > 80) & (v > 100)
-    mask = (white | yellow).astype(np.uint8) * 255
-    return cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    """Binary mask (255 = black line pixel lying ON the white mat)."""
+    hgt = frame.shape[0]
+    gray = cv2.GaussianBlur(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (5, 5), 0)
+    roi = gray[int(hgt * CFG["roi_top"]):int(hgt * CFG["roi_bottom"])]
+    bright = float(np.percentile(roi, 90))
+    mat = (gray > CFG["white_frac"] * bright).astype(np.uint8)
+    mat = cv2.morphologyEx(mat, cv2.MORPH_CLOSE, np.ones((31, 31), np.uint8))  # swallow the lines
+    mat = cv2.erode(mat, np.ones((15, 15), np.uint8))                         # skip the mat border
+    mask = ((gray < CFG["dark_frac"] * bright) & (mat > 0)).astype(np.uint8) * 255
+    mask[: int(hgt * CFG["roi_top"])] = 0
+    mask[int(hgt * CFG["roi_bottom"]):] = 0
+    return mask
 
 
-@dataclass
+def find_blobs(mask: np.ndarray) -> tuple[list[tuple[float, float]], list[tuple[int, int]]]:
+    """Return (dash centers, edge-line sample points)."""
+    wid = mask.shape[1]
+    n, labels, stats, cents = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    dashes, edges = [], []
+    for i in range(1, n):
+        x, y, w, h, area = stats[i]
+        if area < CFG["dash_min_area"]:
+            continue
+        if area <= CFG["dash_max_area"] and max(w, h) <= CFG["dash_max_size"] * wid:
+            dashes.append((float(cents[i][0]), float(cents[i][1])))
+        elif max(w, h) > CFG["dash_max_size"] * wid:
+            ys, xs = np.nonzero(labels[y:y + h, x:x + w] == i)
+            step = max(1, len(xs) // 25)
+            edges += [(int(x + a), int(y + b)) for a, b in zip(xs[::step], ys[::step])]
+    return dashes, edges
+
+
+def chain_dashes(dashes, start_x: float, hgt: int, wid: int) -> list[tuple[float, float]]:
+    """Link dashes into a line, starting near the car and going forward (up)."""
+    if not dashes:
+        return []
+    left = list(dashes)
+    # start: low in the image (close to the car) and close to where the line was last frame
+    cur = max(left, key=lambda p: p[1] - 0.7 * abs(p[0] - start_x))
+    chain = [cur]
+    left.remove(cur)
+    direction = None
+    while left and len(chain) < CFG["max_dashes"]:
+        best, best_cost = None, None
+        for p in left:
+            dx, dy = p[0] - cur[0], p[1] - cur[1]
+            dist = math.hypot(dx, dy)
+            if dy > 2 or dist > CFG["max_step"] * wid:   # must go forward, not too far
+                continue
+            if direction is not None:
+                cos = (dx * direction[0] + dy * direction[1]) / (dist + 1e-6)
+                if cos < math.cos(math.radians(CFG["max_turn_deg"])):
+                    continue
+                cost = dist * (2 - cos)                   # prefer straight-ish continuations
+            else:
+                cost = dist
+            if best_cost is None or cost < best_cost:
+                best, best_cost = p, cost
+        if best is None:
+            break
+        dist = math.hypot(best[0] - cur[0], best[1] - cur[1]) + 1e-6
+        direction = ((best[0] - cur[0]) / dist, (best[1] - cur[1]) / dist)
+        chain.append(best)
+        left.remove(best)
+        cur = best
+    return chain
+
+
 class LaneDetector:
-    lane_half_width: float | None = None   # learned in pixels, used when one side is missing
-    last_center_x: float | None = None
+    def __init__(self) -> None:
+        self.last_chain: list[tuple[int, int]] = []
+        self.missing = 0
 
     def detect(self, frame: np.ndarray) -> LaneResult:
         hgt, wid = frame.shape[:2]
-        mask = line_mask(frame)
-        y0 = int(hgt * CFG["roi_top"])
-        rows = np.linspace(hgt - 5, y0, CFG["n_scanlines"]).astype(int)
-        split = self.last_center_x if self.last_center_x is not None else wid / 2
-
-        left, right, center = [], [], []
-        for y in rows:
-            xs = np.flatnonzero(mask[y])
-            lx = xs[xs < split]
-            rx = xs[xs >= split]
-            l = int(lx.max()) if len(lx) >= CFG["min_pixels"] else None
-            r = int(rx.min()) if len(rx) >= CFG["min_pixels"] else None
-            if l is not None:
-                left.append((l, y))
-            if r is not None:
-                right.append((r, y))
-            if l is not None and r is not None:
-                cx = (l + r) / 2
-                half = (r - l) / 2
-                self.lane_half_width = half if self.lane_half_width is None else 0.9 * self.lane_half_width + 0.1 * half
-            elif self.lane_half_width is not None and l is not None:
-                cx = l + self.lane_half_width
-            elif self.lane_half_width is not None and r is not None:
-                cx = r - self.lane_half_width
-            else:
-                continue
-            center.append((int(cx), int(y)))
-            split = cx  # follow the lane upward through curves
-
-        if center:
-            self.last_center_x = float(np.mean([c[0] for c in center[:3]]))
-        return LaneResult(center, left, right, ok=len(center) >= 2)
+        dashes, edges = find_blobs(line_mask(frame))
+        start_x = self.last_chain[0][0] if self.last_chain else wid / 2
+        chain = chain_dashes(dashes, start_x, hgt, wid)
+        if len(chain) >= 2:
+            self.last_chain = [(int(x), int(y)) for x, y in chain]
+            self.missing = 0
+        else:
+            self.missing += 1
+        ok = bool(self.last_chain) and self.missing <= CFG["lost_frames"]
+        return LaneResult(self.last_chain if ok else [], edges, ok)
 
 
-@dataclass
 class Controller:
-    wheel: float = 50.0
-    speed: float = 0.0
-    _hist: list = field(default_factory=list)
+    def __init__(self) -> None:
+        self.wheel = 50.0
+        self.speed = 0.0
+        self.target: tuple[int, int] | None = None
 
-    def update(self, lane: LaneResult, width: int) -> tuple[int, int]:
+    def update(self, lane: LaneResult, width: int, height: int) -> tuple[int, int]:
         if not lane.ok:
-            # Lost the lane: keep last wheel, slow down (safe default).
-            self.speed = max(0.0, self.speed * 0.8)
+            # Lost the middle line: keep the last wheel, slow down (safe default).
+            self.speed *= 0.8
+            self.target = None
             return round(self.wheel), round(self.speed)
 
-        xs = np.array([p[0] for p in lane.center_pts], float)
-        ys = np.array([p[1] for p in lane.center_pts], float)
-        a, b = np.polyfit(ys, xs, 1)                  # x = a*y + b
-        x_near = a * ys.max() + b
-        offset = (x_near - width / 2) / (width / 2)   # -1 left .. +1 right
-        heading = -a                                  # line leaning right as it goes up -> turn right
-        steer = float(np.clip(CFG["kp"] * offset + CFG["kh"] * heading, -1, 1))
+        car = (width / 2, height)                    # the car is at the bottom-center
+        pts = lane.center_pts
+        target = pts[-1]
+        for p in pts:                                # first point far enough ahead
+            if car[1] - p[1] >= CFG["lookahead"] * height:
+                target = p
+                break
+        self.target = target
+        angle = math.degrees(math.atan2(target[0] - car[0], car[1] - target[1]))
+        steer = max(-1.0, min(1.0, CFG["gain"] * angle / CFG["max_angle_deg"]))
 
         wheel = 50 + 50 * steer
         speed = CFG["speed_max"] - (CFG["speed_max"] - CFG["speed_min"]) * abs(steer)
@@ -123,20 +177,23 @@ class Controller:
         return round(self.wheel), round(self.speed)
 
 
-def draw_overlay(frame: np.ndarray, lane: LaneResult, wheel: int, speed: int) -> np.ndarray:
+def draw_overlay(frame: np.ndarray, lane: LaneResult, wheel: int, speed: int,
+                 target: tuple[int, int] | None = None) -> np.ndarray:
     out = frame.copy()
     hgt, wid = out.shape[:2]
-    cv2.line(out, (wid // 2, hgt), (wid // 2, int(hgt * CFG["roi_top"])), (200, 200, 200), 1)
-    for p in lane.left_pts + lane.right_pts:
-        cv2.circle(out, p, 3, (255, 120, 0), -1)
+    for p in lane.edge_pts:
+        cv2.circle(out, p, 2, (255, 120, 0), -1)                       # edge lines: blue dots
     if len(lane.center_pts) >= 2:
-        cv2.polylines(out, [np.array(lane.center_pts, np.int32)], False, (0, 255, 255), 4)  # yellow
+        cv2.polylines(out, [np.array(lane.center_pts, np.int32)], False, (0, 255, 255), 6,
+                      cv2.LINE_AA)                                     # middle line: yellow
+    if target is not None:
+        cv2.line(out, (wid // 2, hgt - 1), target, (0, 200, 0), 2, cv2.LINE_AA)
+        cv2.circle(out, target, 7, (0, 200, 0), -1)                    # steering target
     color = (0, 255, 0) if lane.ok else (0, 0, 255)
     cv2.rectangle(out, (0, 0), (wid, 40), (0, 0, 0), -1)
     cv2.putText(out, f"Wheel: {wheel}%   Speed: {speed}%", (10, 28),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2)
-    # small steering bar: 0% left .. 100% right
-    bx, bw = wid - 170, 150
+                cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2, cv2.LINE_AA)
+    bx, bw = wid - 170, 150                                            # steering bar
     cv2.rectangle(out, (bx, 12), (bx + bw, 28), (255, 255, 255), 1)
     cv2.line(out, (bx + bw // 2, 8), (bx + bw // 2, 32), (255, 255, 255), 1)
     cv2.circle(out, (bx + int(bw * wheel / 100), 20), 6, color, -1)
@@ -145,7 +202,7 @@ def draw_overlay(frame: np.ndarray, lane: LaneResult, wheel: int, speed: int) ->
 
 def to_car_bytes(wheel: int, speed: int) -> tuple[int, int]:
     """Map wheel%/speed% to the car's UDP byte values (see naomital/my-car-control).
-    steering 0x40..0xC0 (0x80 center); throttle 0x80 stop .. 0x8A+ forward (tune on the car)."""
+    steering 0x40..0xC0 (0x80 center); throttle 0x80 stop .. forward above 0x80 (tune on the car)."""
     steering = int(0x40 + (0xC0 - 0x40) * wheel / 100)
     throttle = int(0x80 + (0x8A - 0x80) * speed / 100 * 1.5)   # x1.5 headroom; tune
     return max(0, min(255, steering)), max(0x80, min(255, throttle))

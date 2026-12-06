@@ -26,7 +26,7 @@ Out of scope: reverse driving, obstacle avoidance, other cars on the track, deep
 training (only if the simple approach is not good enough).
 
 ## Gate to get a car (preliminary requirements)
-- [x] **2a** Real-time middle-line + wheel/speed overlay on an FPV video (`src/process_video.py`) – works on a synthetic video, still needs tuning on the real course videos.
+- [x] **2a** Real-time middle-line + wheel/speed overlay on an FPV video (`src/process_video.py`) – works on the course videos 4–8.
 - [ ] **2b** Simulation of the FPV car with our controller driving it.
 
 ## Quick start
@@ -41,13 +41,19 @@ Put the course FPV videos (from the Drive folder in the assignment) in `videos/`
 Thresholds and controller gains are in `CFG` at the top of `src/lane.py`.
 
 ## How it works (KISS)
-1. Crop the bottom of the frame (road in front of the car).
-2. Mask the lane-line pixels (white / yellow).
-3. On ~10 horizontal scan-lines find the left and right edges; the middle is their midpoint
-   (if one side is missing, use the learned lane width).
-4. Fit a straight line through the middle points →
-   `steer = kp·offset + kh·heading`, `wheel = 50 + 50·steer`,
-   `speed = max − (max−min)·|steer|` (slow down in turns).
+The course track is a **white mat** with **black solid edge lines** and a **black dashed
+middle line**. Like the example in the assignment, the yellow "middle line" is that dashed line.
+1. **Mask:** black pixels that lie on the white mat (the floor and the room are ignored).
+2. **Blobs:** small blobs = dashes, long blobs = edge lines (blue dots in the overlay).
+3. **Middle line:** chain the dashes from the car forward → yellow line.
+4. **Controller ("follow the carrot"):** pick a point on the yellow line ~30% of the image
+   height ahead (green dot) and steer toward it:
+   `wheel = 50 + 50·angle/55°`, `speed = 60 − 30·|steer|` (slower in turns), smoothed.
+5. Lost the line for >10 frames → keep the wheel and slow down.
+
+First results on the course videos 4–8: the middle line is found in 99.8% of frames
+(lost in 10 of 5,268). Known issue: sometimes a dark object at the far edge of the mat is
+taken as a dash (needs tuning).
 
 ## Repository layout
 ```
@@ -66,7 +72,7 @@ output/               generated results (not committed)
 | 3 | Short technical review of related simulations | todo |
 | 4 | Find/construct the simulation (close to real video + control) | todo |
 | 5 | Control loop in the simulation | todo |
-| 6 | Overlay of lane center + Wheel/Speed on a real RC video | first version |
+| 6 | Overlay of lane center + Wheel/Speed on a real RC video | works on course videos 4–8 |
 | 7 | Training mechanism & benchmark (sim + real videos) | todo |
 | 8 | Testing strategy | todo |
 | 9 | Races recorded: original video, overlay video, CSV | todo |
