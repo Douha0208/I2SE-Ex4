@@ -4,3 +4,4 @@ __pycache__/
 output/
 videos/*.mp4
 videos/*.avi
+notes/
