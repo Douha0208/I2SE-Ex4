@@ -39,8 +39,11 @@ CFG = {
     "max_step": 0.22,       # max jump between two dashes in the chain (x width)
     "max_turn_deg": 70,     # the chain may not bend more than this between dashes
     "max_dashes": 8,
+    "merge_dist": 0.025,    # blobs closer than this (x width) are pieces of the same dash
+    "n_starts": 4,          # how many start dashes to try (best first)
+    "start_band": 0.12,     # start dashes must be within 12% of the image height of the lowest one
     # controller
-    "lookahead": 0.30,      # target point at least 30% of the image height ahead
+    "lookahead": 0.40,      # target point 40% of the image height ahead of the car
     "max_angle_deg": 55,    # turning toward a point 55 deg off -> full lock (0% / 100%)
     "gain": 1.0,
     "speed_max": 60,        # % on a straight
@@ -90,15 +93,24 @@ def find_blobs(mask: np.ndarray) -> tuple[list[tuple[float, float]], list[tuple[
     return dashes, edges
 
 
-def chain_dashes(dashes, start_x: float, hgt: int, wid: int) -> list[tuple[float, float]]:
-    """Link dashes into a line, starting near the car and going forward (up)."""
-    if not dashes:
-        return []
-    left = list(dashes)
-    # start: low in the image (close to the car) and close to where the line was last frame
-    cur = max(left, key=lambda p: p[1] - 0.7 * abs(p[0] - start_x))
+def merge_close(dashes, min_dist: float) -> list[tuple[float, float]]:
+    """A dash that the mask split into 2 pieces -> one point (their average)."""
+    out: list[list[float]] = []
+    for x, y in sorted(dashes, key=lambda p: -p[1]):
+        for m in out:
+            if math.hypot(x - m[0] / m[2], y - m[1] / m[2]) < min_dist:
+                m[0] += x; m[1] += y; m[2] += 1
+                break
+        else:
+            out.append([x, y, 1])
+    return [(m[0] / m[2], m[1] / m[2]) for m in out]
+
+
+def chain_from(start, dashes, wid: int) -> list[tuple[float, float]]:
+    """Follow the dashes forward (up the image) from one start dash."""
+    left = [p for p in dashes if p != start]
+    cur = start
     chain = [cur]
-    left.remove(cur)
     direction = None
     while left and len(chain) < CFG["max_dashes"]:
         best, best_cost = None, None
@@ -124,6 +136,31 @@ def chain_dashes(dashes, start_x: float, hgt: int, wid: int) -> list[tuple[float
         left.remove(best)
         cur = best
     return chain
+
+
+def chain_dashes(dashes, start_x: float, hgt: int, wid: int) -> list[tuple[float, float]]:
+    """Link dashes into the middle line, starting near the car and going forward.
+
+    We try a few possible start dashes, best first (low in the image = close to the car,
+    and near last frame's line). The first one that continues into a row of at least
+    3 dashes wins - a piece of an edge line or a shoe does not, the real dashed line does.
+    If none reaches 3, we take the longest chain.
+    """
+    dashes = merge_close(dashes, CFG["merge_dist"] * wid)
+    if not dashes:
+        return []
+    # a start must be near the car (low in the image) - never a far piece of track
+    lowest = max(p[1] for p in dashes)
+    near = [p for p in dashes if p[1] >= lowest - CFG["start_band"] * hgt]
+    starts = sorted(near, key=lambda p: -(p[1] - 0.7 * abs(p[0] - start_x)))[:CFG["n_starts"]]
+    best = []
+    for s in starts:
+        c = chain_from(s, dashes, wid)
+        if len(c) >= 3:
+            return c
+        if len(c) > len(best):
+            best = c
+    return best
 
 
 class LaneDetector:
@@ -161,9 +198,11 @@ class Controller:
         car = (width / 2, height)                    # the car is at the bottom-center
         pts = lane.center_pts
         target = pts[-1]
-        for p in pts:                                # first point far enough ahead
-            if car[1] - p[1] >= CFG["lookahead"] * height:
-                target = p
+        want = car[1] - CFG["lookahead"] * height    # the image row we want to look at
+        for p, q in zip(pts, pts[1:]):               # walk along the line until that row
+            if q[1] <= want <= p[1] and p[1] != q[1]:
+                t = (p[1] - want) / (p[1] - q[1])    # point between two dashes (smooth)
+                target = (int(p[0] + t * (q[0] - p[0])), int(want))
                 break
         self.target = target
         angle = math.degrees(math.atan2(target[0] - car[0], car[1] - target[1]))

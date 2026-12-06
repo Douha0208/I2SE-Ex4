@@ -47,15 +47,17 @@ The course track is a **white mat** with **black solid edge lines** and a **blac
 middle line**. Like the example in the assignment, the yellow "middle line" is that dashed line.
 1. **Mask:** black pixels that lie on the white mat (the floor and the room are ignored).
 2. **Blobs:** small blobs = dashes, long blobs = edge lines (blue dots in the overlay).
-3. **Middle line:** chain the dashes from the car forward → yellow line.
-4. **Controller ("follow the carrot"):** pick a point on the yellow line ~30% of the image
+3. **Middle line:** chain the dashes from the car forward → yellow line. Pieces of the same
+   dash are merged; a few start dashes near the car are tried and the first one that continues
+   into a row of ≥3 dashes wins (a piece of an edge line or a shoe does not).
+4. **Controller ("follow the carrot"):** pick the point on the yellow line 40% of the image
    height ahead (green dot) and steer toward it:
    `wheel = 50 + 50·angle/55°`, `speed = 60 − 30·|steer|` (slower in turns), smoothed.
 5. Lost the line for >10 frames → keep the wheel and slow down.
 
-First results on the course videos 4–8: the middle line is found in 99.8% of frames
-(lost in 10 of 5,268). Known issue: sometimes a dark object at the far edge of the mat is
-taken as a dash (needs tuning).
+Results on the course videos 4–8: the middle line is found in 99.8% of frames
+(lost in 8 of 5,268). Known issue: when the car points off the mat (in the videos a person was
+driving), the line may start on a piece of the edge line.
 
 ## Simulator (`src/simulator.py`)
 A small simulator in pure Python + OpenCV (no game engine to install – KISS):
@@ -72,10 +74,10 @@ Outputs: `sim_raw.mp4` (camera), `sim_overlay.mp4` (yellow line + map), `sim_con
 
 | Track | Top speed | Laps in 60 s | Lap time | Max distance from middle line |
 |-------|-----------|--------------|----------|-------------------------------|
-| s_loop (7.7 m) | 60% | 3 | 15.3 s | 3.4 cm |
-| s_loop | 80% | 3 in 40 s | 11.8 s | 4.5 cm |
-| s_loop | 100% | 3 in 40 s | 10.3 s | 12.6 cm (edge at 15 cm – risky) |
-| oval (7.2 m) | 60% | 2 in 40 s | 13.5 s | 3.3 cm |
+| s_loop (7.7 m) | 60% | 3 | 15.1–15.9 s | 8–10 cm (edge at 15 cm) |
+| oval (7.2 m) | 60% | 4 | 13.8–14.2 s | 8.1 cm |
+
+(The camera noise is random, so the numbers change a little from run to run.)
 
 Still to make it closer to the real car: measure the real camera height/angle, road width,
 top speed and steering of the car, and put them in `SIM` at the top of the file.
