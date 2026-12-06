@@ -27,7 +27,7 @@ training (only if the simple approach is not good enough).
 
 ## Gate to get a car (preliminary requirements)
 - [x] **2a** Real-time middle-line + wheel/speed overlay on an FPV video (`src/process_video.py`) – works on the course videos 4–8.
-- [ ] **2b** Simulation of the FPV car with our controller driving it.
+- [x] **2b** Simulation of the FPV car with our controller driving it (`src/simulator.py`) – 3 laps in 60 s, never off the road.
 
 ## Quick start
 ```bash
@@ -36,6 +36,8 @@ source .venv/bin/activate
 pip install -r requirements.txt
 python src/process_video.py videos/<your_video>.mp4          # -> output/
 python src/process_video.py videos/<your_video>.mp4 --debug  # also writes the line mask
+python src/simulator.py                                      # 60 s simulated race -> output/sim_*
+python src/simulator.py --track oval --seconds 30
 ```
 Put the course FPV videos (from the Drive folder in the assignment) in `videos/`.
 Thresholds and controller gains are in `CFG` at the top of `src/lane.py`.
@@ -55,10 +57,34 @@ First results on the course videos 4–8: the middle line is found in 99.8% of f
 (lost in 10 of 5,268). Known issue: sometimes a dark object at the far edge of the mat is
 taken as a dash (needs tuning).
 
+## Simulator (`src/simulator.py`)
+A small simulator in pure Python + OpenCV (no game engine to install – KISS):
+- **Track:** a top-down picture of a white mat with black solid edges and a black dashed
+  middle line, like the course mat (`s_loop` with an S-bend like `demo2`, or `oval`).
+- **Camera:** a low (5 cm), wide-angle (110°) pinhole camera, 848×478 like the real car;
+  each frame is the mat seen in perspective, with blur and noise.
+- **Car:** bicycle model – wheel% → front wheels ±30°, speed% → up to 1 m/s, with
+  80 ms command delay and a motor that needs ~0.3 s to reach the speed.
+- **Referee:** counts laps and lap times and checks if the car leaves the road.
+- **The controller is the same code** (`lane.py`) that runs on the real videos.
+
+Outputs: `sim_raw.mp4` (camera), `sim_overlay.mp4` (yellow line + map), `sim_controls.csv`.
+
+| Track | Top speed | Laps in 60 s | Lap time | Max distance from middle line |
+|-------|-----------|--------------|----------|-------------------------------|
+| s_loop (7.7 m) | 60% | 3 | 15.3 s | 3.4 cm |
+| s_loop | 80% | 3 in 40 s | 11.8 s | 4.5 cm |
+| s_loop | 100% | 3 in 40 s | 10.3 s | 12.6 cm (edge at 15 cm – risky) |
+| oval (7.2 m) | 60% | 2 in 40 s | 13.5 s | 3.3 cm |
+
+Still to make it closer to the real car: measure the real camera height/angle, road width,
+top speed and steering of the car, and put them in `SIM` at the top of the file.
+
 ## Repository layout
 ```
 src/lane.py           detection + controller + overlay drawing
 src/process_video.py  run on a video file -> overlay mp4 + controls csv
+src/simulator.py      FPV car simulator driven by the same controller
 docs/SRS.md           Software Requirements Specification
 videos/               input videos (not committed – large)
 output/               generated results (not committed)
@@ -70,8 +96,8 @@ output/               generated results (not committed)
 | 1 | Repo + problem + scope (this README) | done |
 | 2 | SRS document | draft – `docs/SRS.md` |
 | 3 | Short technical review of related simulations | todo |
-| 4 | Find/construct the simulation (close to real video + control) | todo |
-| 5 | Control loop in the simulation | todo |
+| 4 | Find/construct the simulation (close to real video + control) | first version – `src/simulator.py` |
+| 5 | Control loop in the simulation | works – 3 laps / 60 s |
 | 6 | Overlay of lane center + Wheel/Speed on a real RC video | works on course videos 4–8 |
 | 7 | Training mechanism & benchmark (sim + real videos) | todo |
 | 8 | Testing strategy | todo |

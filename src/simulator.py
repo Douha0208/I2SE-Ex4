@@ -1,0 +1,277 @@
+"""FPV RC-car simulator that looks like the course track, driven by OUR controller.
+
+What it simulates (KISS):
+  * Track  : a white mat with black solid edge lines and a black dashed middle line
+             (same look as the course videos), drawn as a top-down picture.
+  * Camera : a low, wide-angle camera on the car (same image size as the real car,
+             848x478). Each frame is the top-down picture seen in perspective.
+  * Car    : simple "bicycle" model - wheel% turns the front wheels, speed% sets the
+             speed. A small delay is added like the real WiFi link.
+
+Every frame: render camera image -> lane.py finds the middle line -> controller gives
+wheel%/speed% -> the car moves. Exactly the same code that will drive the real car.
+
+Usage:
+    python src/simulator.py                    # 60 s race -> output/sim_*
+    python src/simulator.py --seconds 30 --show
+    python src/simulator.py --track oval
+Outputs: output/sim_raw.mp4 (camera), output/sim_overlay.mp4 (with yellow line + map),
+         output/sim_controls.csv (time,frame,wheel,speed), and a summary in the terminal.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import math
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from lane import Controller, LaneDetector, draw_overlay
+
+# ------------------------------------------------------------------ settings --
+SIM = {
+    # image / camera (same as the real car's video)
+    "width": 848, "height": 478, "fps": 25,
+    "cam_height_cm": 5.0,       # the camera is very low (see the real videos)
+    "cam_pitch_deg": 3.0,       # looking slightly down
+    "hfov_deg": 110.0,          # wide-angle lens
+    # car
+    "wheelbase_cm": 10.0,
+    "max_steer_deg": 30.0,      # wheel 0% / 100% = 30 deg left / right
+    "max_speed_cms": 100.0,     # speed 100% = 1 m/s
+    "delay_frames": 2,          # WiFi + processing delay (2 frames = 80 ms)
+    # track (cm)
+    "road_half_cm": 15.0,       # middle line -> solid edge line
+    "line_cm": 1.5,             # width of the black lines
+    "dash_cm": 6.0, "gap_cm": 6.0,
+    "px_per_cm": 4,             # resolution of the top-down picture
+    # realism
+    "noise": 4.0,               # camera noise (gray levels)
+    "blur": 3,                  # lens blur (odd number, 1 = none)
+}
+
+# Track shapes: control points (cm) of the middle line on a 300x200 cm mat.
+TRACKS = {
+    # like demo2: a loop with an S-bend
+    "s_loop": [(60, 170), (150, 170), (240, 170), (272, 140), (272, 60), (240, 30),
+               (200, 30), (175, 55), (150, 95), (120, 100), (100, 70), (80, 35),
+               (50, 40), (30, 80), (30, 140)],
+    "oval": [(60, 170), (240, 170), (275, 135), (275, 65), (240, 30), (60, 30),
+             (25, 65), (25, 135)],
+}
+MAT = (300, 200)        # cm
+MARGIN = 60             # cm of floor around the mat
+
+
+# ---------------------------------------------------------------------- track --
+def closed_spline(pts, step_cm: float = 1.0) -> np.ndarray:
+    """Smooth closed curve through the control points, resampled every step_cm."""
+    p = np.array(pts, float)
+    n = len(p)
+    out = []
+    for i in range(n):                                   # Catmull-Rom segments
+        p0, p1, p2, p3 = p[i - 1], p[i], p[(i + 1) % n], p[(i + 2) % n]
+        for t in np.linspace(0, 1, 30, endpoint=False):
+            t2, t3 = t * t, t * t * t
+            out.append(0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2
+                              + (-p0 + 3 * p1 - 3 * p2 + p3) * t3))
+    out = np.array(out)
+    seg = np.linalg.norm(np.diff(np.vstack([out, out[:1]]), axis=0), axis=1)
+    s = np.concatenate([[0], np.cumsum(seg)])
+    total = s[-1]
+    even = np.arange(0, total, step_cm)
+    loop = np.vstack([out, out[:1]])
+    return np.stack([np.interp(even, s, loop[:, 0]), np.interp(even, s, loop[:, 1])], 1)
+
+
+class Track:
+    def __init__(self, name: str) -> None:
+        self.center = closed_spline(TRACKS[name]) + MARGIN       # world cm (1 cm steps)
+        d = np.gradient(self.center, axis=0)
+        self.tangent = d / np.linalg.norm(d, axis=1, keepdims=True)
+        self.normal = np.stack([-self.tangent[:, 1], self.tangent[:, 0]], 1)
+        self.length = len(self.center)                           # cm
+        self.texture = self._draw()
+
+    def _draw(self) -> np.ndarray:
+        k = SIM["px_per_cm"]
+        w, h = (MAT[0] + 2 * MARGIN) * k, (MAT[1] + 2 * MARGIN) * k
+        img = np.full((h, w, 3), (95, 105, 115), np.uint8)       # wooden-gray floor
+        cv2.rectangle(img, (MARGIN * k, MARGIN * k), ((MARGIN + MAT[0]) * k, (MARGIN + MAT[1]) * k),
+                      (238, 236, 232), -1)                       # white mat
+        lw = max(1, int(SIM["line_cm"] * k))
+        sh = 4                                                   # sub-pixel drawing
+        def poly(pts):
+            return [np.round(pts * k * (1 << sh)).astype(np.int32)]
+        for side in (-1, 1):                                     # solid edge lines
+            edge = self.center + side * SIM["road_half_cm"] * self.normal
+            cv2.polylines(img, poly(edge), True, (25, 25, 25), lw, cv2.LINE_AA, sh)
+        period = int(SIM["dash_cm"] + SIM["gap_cm"])             # dashed middle line
+        for i in range(0, self.length - int(SIM["dash_cm"]), period):
+            seg = self.center[i:i + int(SIM["dash_cm"]) + 1]
+            cv2.polylines(img, poly(seg), False, (25, 25, 25), lw + 1, cv2.LINE_AA, sh)
+        return img
+
+    def locate(self, x: float, y: float) -> tuple[int, float]:
+        """Nearest middle-line index and signed distance from it (cm)."""
+        d = self.center - (x, y)
+        i = int(np.argmin((d * d).sum(1)))
+        lateral = float(-(d[i] @ self.normal[i]))
+        return i, lateral
+
+
+# --------------------------------------------------------------------- camera --
+class Camera:
+    """Pinhole camera on the car. World: X right, Y down (like the picture), Z into the floor."""
+
+    def __init__(self) -> None:
+        w, h = SIM["width"], SIM["height"]
+        f = (w / 2) / math.tan(math.radians(SIM["hfov_deg"] / 2))
+        self.K = np.array([[f, 0, w / 2], [0, f, h / 2], [0, 0, 1]])
+        self.pitch = math.radians(SIM["cam_pitch_deg"])
+        self.horizon = int(h / 2 - f * math.tan(self.pitch))
+        # simple room above the horizon: light wall getting darker to the top
+        g = np.linspace(150, 215, max(1, self.horizon + 6))[:, None, None]
+        self.sky = np.repeat((g * np.array([1.0, 1.0, 0.97])).astype(np.uint8), w, axis=1)
+
+    def render(self, texture: np.ndarray, x: float, y: float, theta: float) -> np.ndarray:
+        cp, sp, ct, st = math.cos(self.pitch), math.sin(self.pitch), math.cos(theta), math.sin(theta)
+        zc = np.array([ct * cp, st * cp, sp])                    # forward (pitched down)
+        xc = np.array([-st, ct, 0.0])                            # right
+        yc = np.cross(zc, xc)                                    # image-down
+        R = np.stack([xc, yc, zc])
+        C = np.array([x, y, -SIM["cam_height_cm"]])
+        t = -R @ C
+        k = SIM["px_per_cm"]
+        H = self.K @ np.column_stack([R[:, 0], R[:, 1], t]) @ np.diag([1 / k, 1 / k, 1])
+        img = cv2.warpPerspective(texture, H, (SIM["width"], SIM["height"]),
+                                  flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT,
+                                  borderValue=(95, 105, 115))
+        img[: self.horizon + 6] = self.sky[: self.horizon + 6]
+        if SIM["blur"] > 1:
+            img = cv2.GaussianBlur(img, (SIM["blur"], SIM["blur"]), 0)
+        if SIM["noise"] > 0:
+            img = cv2.add(img, np.random.normal(0, SIM["noise"], img.shape).astype(np.int16),
+                          dtype=cv2.CV_8U)
+        return img
+
+
+# ------------------------------------------------------------------------ car --
+class Car:
+    def __init__(self, x: float, y: float, theta: float) -> None:
+        self.x, self.y, self.theta, self.v = x, y, theta, 0.0
+
+    def step(self, wheel: float, speed: float, dt: float) -> None:
+        delta = math.radians((wheel - 50) / 50 * SIM["max_steer_deg"])
+        target_v = speed / 100 * SIM["max_speed_cms"]
+        self.v += (target_v - self.v) * min(1.0, dt / 0.3)      # motor needs ~0.3 s to respond
+        self.x += self.v * math.cos(self.theta) * dt
+        self.y += self.v * math.sin(self.theta) * dt
+        self.theta += self.v / SIM["wheelbase_cm"] * math.tan(delta) * dt
+
+
+def draw_map(track: Track, trail, car: Car, size=(240, 170)) -> np.ndarray:
+    k = SIM["px_per_cm"]
+    m = cv2.resize(track.texture, size, interpolation=cv2.INTER_AREA)
+    sx, sy = size[0] / track.texture.shape[1] * k, size[1] / track.texture.shape[0] * k
+    if len(trail) > 1:
+        pts = np.array([(px * sx, py * sy) for px, py in trail], np.int32)
+        cv2.polylines(m, [pts], False, (0, 160, 255), 1, cv2.LINE_AA)
+    c = (int(car.x * sx), int(car.y * sy))
+    tip = (int(c[0] + 10 * math.cos(car.theta)), int(c[1] + 10 * math.sin(car.theta)))
+    cv2.arrowedLine(m, c, tip, (0, 0, 255), 2, tipLength=0.5)
+    cv2.rectangle(m, (0, 0), (size[0] - 1, size[1] - 1), (0, 0, 0), 1)
+    return m
+
+
+# ----------------------------------------------------------------------- race --
+def race(seconds: float, track_name: str, out_dir: Path, show: bool, stop_off_track: bool) -> dict:
+    track, cam = Track(track_name), Camera()
+    x0, y0 = track.center[0]
+    car = Car(x0, y0, math.atan2(track.tangent[0][1], track.tangent[0][0]))
+    det, ctrl = LaneDetector(), Controller()
+    fps, w, h = SIM["fps"], SIM["width"], SIM["height"]
+    dt = 1 / fps
+    pending = [(50, 0)] * SIM["delay_frames"]                   # commands still "in the air"
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    fourcc = cv2.VideoWriter_fourcc(*"mp4v")
+    raw = cv2.VideoWriter(str(out_dir / "sim_raw.mp4"), fourcc, fps, (w, h))
+    ovl = cv2.VideoWriter(str(out_dir / "sim_overlay.mp4"), fourcc, fps, (w, h))
+    f = open(out_dir / "sim_controls.csv", "w", newline="")
+    log = csv.writer(f)
+    log.writerow(["time", "frame", "wheel", "speed"])
+
+    last_i, _ = track.locate(car.x, car.y)
+    progress, lap_start, laps, lap_times = 0, 0.0, 0, []
+    off_frames, max_off, trail = 0, 0.0, []
+    frame_idx = 0
+    for frame_idx in range(int(seconds * fps)):
+        t = frame_idx * dt
+        img = cam.render(track.texture, car.x, car.y, car.theta)
+        lane = det.detect(img)
+        wheel, speed = ctrl.update(lane, w, h)
+        log.writerow([f"{t:.3f}", frame_idx, wheel, speed])
+
+        pending.append((wheel, speed))
+        car.step(*pending.pop(0), dt)
+
+        # progress, laps and off-track check (the "referee")
+        i, lateral = track.locate(car.x, car.y)
+        di = (i - last_i + track.length // 2) % track.length - track.length // 2
+        progress += di
+        last_i = i
+        if progress >= (laps + 1) * track.length:
+            laps += 1
+            lap_times.append(t + dt - lap_start)
+            lap_start = t + dt
+        max_off = max(max_off, abs(lateral))
+        off = abs(lateral) > SIM["road_half_cm"]
+        off_frames += off
+        trail.append((car.x, car.y))
+
+        vis = draw_overlay(img, lane, wheel, speed, ctrl.target)
+        mp = draw_map(track, trail[-400:], car)
+        vis[45:45 + mp.shape[0], 5:5 + mp.shape[1]] = mp
+        info = f"lap {laps}  t={t:5.1f}s  off-center {lateral:+5.1f}cm" + ("  OFF TRACK!" if off else "")
+        cv2.putText(vis, info, (5, 45 + mp.shape[0] + 22), cv2.FONT_HERSHEY_SIMPLEX, 0.6,
+                    (0, 0, 255) if off else (0, 120, 0), 2, cv2.LINE_AA)
+        raw.write(img)
+        ovl.write(vis)
+        if show:
+            cv2.imshow("simulator", vis)
+            if cv2.waitKey(1) & 0xFF in (ord("q"), 27):
+                break
+        if off and stop_off_track:
+            break
+
+    raw.release()
+    ovl.release()
+    f.close()
+    if show:
+        cv2.destroyAllWindows()
+    return {"track": track_name, "track_length_m": track.length / 100, "seconds": (frame_idx + 1) * dt,
+            "laps": laps, "lap_times_s": [round(x, 1) for x in lap_times],
+            "off_track_frames": off_frames, "max_off_center_cm": round(max_off, 1)}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seconds", type=float, default=60)
+    ap.add_argument("--track", choices=list(TRACKS), default="s_loop")
+    ap.add_argument("--out-dir", default="output")
+    ap.add_argument("--show", action="store_true", help="show a live window")
+    ap.add_argument("--keep-going", action="store_true", help="don't stop when the car leaves the road")
+    args = ap.parse_args()
+    res = race(args.seconds, args.track, Path(args.out_dir), args.show, not args.keep_going)
+    print("Result:")
+    for k, v in res.items():
+        print(f"  {k}: {v}")
+    print("PASS (>=1 lap, never off the road)" if res["laps"] >= 1 and res["off_track_frames"] == 0
+          else "NOT YET")
+
+
+if __name__ == "__main__":
+    main()
