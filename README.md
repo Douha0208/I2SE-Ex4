@@ -82,11 +82,45 @@ Outputs: `sim_raw.mp4` (camera), `sim_overlay.mp4` (yellow line + map), `sim_con
 Still to make it closer to the real car: measure the real camera height/angle, road width,
 top speed and steering of the car, and put them in `SIM` at the top of the file.
 
+## Driving the real car (`src/drive_car.py`)
+```
+car camera --RTSP--> lane.py (middle line -> wheel%/speed%) --UDP 20x/s--> car
+```
+Protocol from the course starter code
+([naomital/my-car-control](https://github.com/naomital/my-car-control/tree/master)):
+video `rtsp://172.16.11.1/live/ch00_1`, commands UDP `172.16.11.1:23458` (16-byte packet,
+steering byte 9, throttle byte 10, XOR checksum byte 14; `0x80` = center / stop).
+
+- Camera frames are read in a background thread; only the newest is used (no lag build-up).
+- The last command is re-sent every 50 ms (the car stops if it hears nothing).
+- **Safety:** Ctrl+C (or SPACE/Q with `--show`) stops at once; camera frozen 0.5 s → stop;
+  on exit, stop is sent 10 times.
+- Every run is recorded in `output/race_<time>/`: `original.mp4`, `overlay.mp4`, `controls.csv`.
+
+**Test without a car** – a video plays as the camera and `fake_car.py` receives the commands:
+```bash
+python src/fake_car.py                                          # terminal 1
+python src/drive_car.py --source videos/7.mp4 --car-ip 127.0.0.1  # terminal 2
+```
+Tested: 24 fps in real time, 309/309 packets valid, stop received on time-up and on Ctrl+C.
+
+### First day with the car – checklist
+1. Connect the laptop to the car's WiFi (`FPV-XXXX`); open the RTSP URL in VLC to check video.
+2. `python src/drive_car.py --dry-run --show` – watch the yellow line, nothing is sent.
+3. **Lift the car off the ground**, run `python src/drive_car.py --max-speed 30 --seconds 10`:
+   do the wheels turn the right way? If not, add `--invert-steering`.
+4. Find the throttle where the car starts moving and the comfortable top speed → set
+   `THROTTLE_FULL` in `drive_car.py`.
+5. Measure camera height, road width and car speed → update `SIM` in `simulator.py`.
+6. On the track: start slow (`--max-speed 40`), then raise it while it stays in the lane.
+
 ## Repository layout
 ```
 src/lane.py           detection + controller + overlay drawing
 src/process_video.py  run on a video file -> overlay mp4 + controls csv
 src/simulator.py      FPV car simulator driven by the same controller
+src/drive_car.py      drive the real car (RTSP in, UDP commands out) + record the race
+src/fake_car.py       pretend to be the car (prints the commands) for testing
 docs/SRS.md           Software Requirements Specification
 videos/               input videos (not committed – large)
 output/               generated results (not committed)
@@ -103,7 +137,7 @@ output/               generated results (not committed)
 | 6 | Overlay of lane center + Wheel/Speed on a real RC video | works on course videos 4–8 |
 | 7 | Training mechanism & benchmark (sim + real videos) | todo |
 | 8 | Testing strategy | todo |
-| 9 | Races recorded: original video, overlay video, CSV | todo |
+| 9 | Races recorded: original video, overlay video, CSV | recorder ready (`drive_car.py`), races need the car |
 | 10 | Recorded in-class demo | todo |
 | 11 | Conclusion: short description of results | todo |
 

@@ -238,10 +238,3 @@ def draw_overlay(frame: np.ndarray, lane: LaneResult, wheel: int, speed: int,
     cv2.circle(out, (bx + int(bw * wheel / 100), 20), 6, color, -1)
     return out
 
-
-def to_car_bytes(wheel: int, speed: int) -> tuple[int, int]:
-    """Map wheel%/speed% to the car's UDP byte values (see naomital/my-car-control).
-    steering 0x40..0xC0 (0x80 center); throttle 0x80 stop .. forward above 0x80 (tune on the car)."""
-    steering = int(0x40 + (0xC0 - 0x40) * wheel / 100)
-    throttle = int(0x80 + (0x8A - 0x80) * speed / 100 * 1.5)   # x1.5 headroom; tune
-    return max(0, min(255, steering)), max(0x80, min(255, throttle))
