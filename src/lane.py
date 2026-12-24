@@ -186,6 +186,20 @@ class LaneDetector:
         return LaneResult(full_size(self.last_chain) if ok else [], full_size(edges), ok, self.missing)
 
 
+def aim(pts, width: int, height: int) -> tuple[tuple[int, int], float]:
+    """The point on the middle line to drive to, and the steering for it (-1 = left .. 1 = right)."""
+    car = (width / 2, height)                        # the car is at the bottom-center
+    target = pts[-1]
+    want = car[1] - CFG["lookahead"] * height        # the image row we want to look at
+    for p, q in zip(pts, pts[1:]):                   # walk along the line until that row
+        if q[1] <= want <= p[1] and p[1] != q[1]:
+            t = (p[1] - want) / (p[1] - q[1])        # point between two dashes (smooth)
+            target = (int(p[0] + t * (q[0] - p[0])), int(want))
+            break
+    angle = math.degrees(math.atan2(target[0] - car[0], car[1] - target[1]))
+    return target, max(-1.0, min(1.0, CFG["gain"] * angle / CFG["max_angle_deg"]))
+
+
 class Controller:
     def __init__(self) -> None:
         self.wheel = 50.0
@@ -200,19 +214,7 @@ class Controller:
             self.target = None
             return round(self.wheel), round(self.speed)
 
-        car = (width / 2, height)                    # the car is at the bottom-center
-        pts = lane.center_pts
-        target = pts[-1]
-        want = car[1] - CFG["lookahead"] * height    # the image row we want to look at
-        for p, q in zip(pts, pts[1:]):               # walk along the line until that row
-            if q[1] <= want <= p[1] and p[1] != q[1]:
-                t = (p[1] - want) / (p[1] - q[1])    # point between two dashes (smooth)
-                target = (int(p[0] + t * (q[0] - p[0])), int(want))
-                break
-        self.target = target
-        angle = math.degrees(math.atan2(target[0] - car[0], car[1] - target[1]))
-        steer = max(-1.0, min(1.0, CFG["gain"] * angle / CFG["max_angle_deg"]))
-
+        self.target, steer = aim(lane.center_pts, width, height)
         wheel = 50 + 50 * steer
         speed = CFG["speed_max"] - (CFG["speed_max"] - CFG["speed_min"]) * abs(steer)
         k = CFG["smooth"]
