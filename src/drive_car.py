@@ -43,7 +43,7 @@ RTSP_URL = "rtsp://172.16.11.1/live/ch00_1"
 BASE_PACKET = bytes.fromhex("ca47d500000000006680808000008099")
 STEERING_BYTE, THROTTLE_BYTE, CHECKSUM_BYTE = 9, 10, 14
 CENTER = 0x80
-STEERING_LEFT, STEERING_RIGHT = 0x40, 0xC0      # wheel 0% .. 100%
+STEERING_LEFT, STEERING_RIGHT = 0x00, 0xFF      # wheel 0% .. 100% (full range, checked with test_wheels.py)
 THROTTLE_STOP = 0x80
 THROTTLE_FULL = 0x90                            # speed 100% (tune on the car; starter "W" = 0x8A)
 HEARTBEAT_S = 0.05                              # resend 20x per second (car stops otherwise)
