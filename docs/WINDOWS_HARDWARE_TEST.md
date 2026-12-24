@@ -1,81 +1,156 @@
-# Testing the car on Windows, step by step
+# Part A: prepare the car on Windows (no track needed)
 
-For beginners. No track is needed for parts 1-4. **Keep the wheels off the ground until part 4.**
-Write every result in the table at the end.
+For beginners. Do the parts in order and write every result in the table at the end.
+All commands go into **PowerShell**. You can copy them one by one.
 
-## 1. Install (while you still have internet)
-1. Install Python 3.10 or newer from python.org and tick **Add python.exe to PATH**. Install VLC.
-2. Open PowerShell in the project folder and run:
+**Safety:** wheels in the air for part 4. A person stands next to the car in every test.
+To stop: click the small window and press **SPACE**, or press **Ctrl+C** in PowerShell, or pick the car up.
+
+## 1. Install (needs internet, once)
+1. Install **Python 3.12 (64-bit)** from https://www.python.org/downloads/windows/ . In the first window tick
+   **Add python.exe to PATH**. (If typing `python` opens the Microsoft Store, Python is not installed yet.)
+2. Install VLC from https://www.videolan.org .
+3. Unzip the project to `C:\I2SE-Ex4`, so that `C:\I2SE-Ex4\config.json` exists. Do not use OneDrive or a network folder.
+4. Open PowerShell (Start menu -> type `powershell`) and run:
 ```powershell
-python -m venv .venv
+cd C:\I2SE-Ex4
+```
+```powershell
+py -3.12 -m venv .venv
+```
+```powershell
 .venv\Scripts\python -m pip install -r requirements.txt
+```
+```powershell
 .venv\Scripts\python -m unittest discover -s tests
 ```
-The last line must end with `OK` (it takes about a minute; one test is skipped on Windows).
+The last command takes about 3 minutes. It must end with `OK (skipped=1)`. If not, send us the text and stop here.
 
-## 2. Camera only (nothing is sent to the car)
-1. Charge the car, switch it on, connect Windows to its WiFi.
-2. VLC -> Media -> Open Network Stream -> `rtsp://172.16.11.1/live/ch00_1`. Then close VLC.
-3. Run (allow Python if the Windows firewall asks):
+**Every time you open a new PowerShell, first run `cd C:\I2SE-Ex4`.**
+
+Optional: see it work without the car (needs a course video, for example `7.mp4`, in `C:\I2SE-Ex4\videos`):
+```powershell
+.venv\Scripts\python src\process_video.py videos\7.mp4 --show
+```
+
+## 2. Connect
+1. Charge the car and the laptop. Switch the car on. Connect Windows to its WiFi (`FPV-...`). "No internet" is normal; stay connected.
+2. VLC -> Media -> Open Network Stream -> `rtsp://172.16.11.1/live/ch00_1`. You must see the picture. **Then close VLC.**
+3. If Windows asks about the firewall for Python: click **Allow**.
+
+## 3. Camera (nothing moves)
+1. Put the car on the floor. Measure the height of the **middle of the lens** above the floor.
+2. Put a box about 1 m in front and stick a small mark on it at **exactly that height**. (Its row in the picture is the horizon.)
+3. Put an A4 sheet standing upright, wide side down (29.7 cm), straight in front, **50 cm** from the lens.
+   The mark must stay visible above or beside it.
+4. Run it and click where the picture tells you: the mark, then the left and the right edge of the paper.
+```powershell
+.venv\Scripts\python src\hw_check.py camera
+```
+Good: about 20-30 frames per second and **0 gaps over 300 ms**. Copy the two `config.py set ...` lines it
+prints and run them, with `.venv\Scripts\python` in front, like this (use YOUR numbers):
+```powershell
+.venv\Scripts\python src\config.py set controller.horizon 0.45
+```
+We expect a horizon between 0.40 and 0.50 and a focal between 0.35 and 0.70. Something else: measure again.
+
+## 4. Wheels in the air
+Put the car on a small box so that no wheel touches anything.
+```powershell
+.venv\Scripts\python src\hw_check.py steering
+```
+```powershell
+.venv\Scripts\python src\hw_check.py stops
+```
+`stops` tests five things: normal stop, frozen program, crashed program, SPACE, and WiFi lost. Answer what you **see**.
+- One of the first four fails -> **do not drive on the floor.** Tell us.
+- "WiFi lost" fails -> no program can stop the car then. Always keep a hand next to it, and keep the laptop near.
+- The wheels never turn -> add `--speed 60`.
+
+After the WiFi test, connect to the car's WiFi again.
+
+## 5. On the floor (1-3 m free, flat, full battery)
+**a) When does it start to move?** Do it 3 times and save the largest number (run the printed lines).
+```powershell
+.venv\Scripts\python src\hw_check.py throttle
+```
+**b) Straight?** If it drives to the left, raise `car.steering_center` by 2 and try again; to the right: lower it.
+```powershell
+.venv\Scripts\python src\hw_check.py pulse --speed 40 --seconds 2
+```
+```powershell
+.venv\Scripts\python src\config.py set car.steering_center 128
+```
+Run the second line also when 128 was right: it marks the value as measured.
+
+**c) Speed.** Drive two pulses and measure both distances from start to end, in cm:
+```powershell
+.venv\Scripts\python src\hw_check.py pulse --speed 40 --seconds 1
+```
+```powershell
+.venv\Scripts\python src\hw_check.py pulse --speed 40 --seconds 3
+```
+**d) Turning circle**, full left and full right. Measure the diameter (middle of the car to middle of the car):
+```powershell
+.venv\Scripts\python src\hw_check.py pulse --speed 40 --seconds 4 --wheel 0
+```
+```powershell
+.venv\Scripts\python src\hw_check.py pulse --speed 40 --seconds 4 --wheel 100
+```
+**e) Delay.** The camera must see many details (books, boxes) and nobody may move:
+```powershell
+.venv\Scripts\python src\hw_check.py delay
+```
+Run the line it prints. **This is the most important number:** up to about 160 ms is fine. From 200 ms on,
+do not drive on the track before we have looked at it together.
+
+**f) With a ruler:** camera height, front axle to rear axle, car width.
+
+Now type everything in. Enter = not measured (leave the TRACK questions empty):
+```powershell
+.venv\Scripts\python src\calibrate.py
+```
+
+## 6. First self-driving test on paper (recommended)
+Tape white paper to a strip of about 40 x 150 cm and draw or tape a dashed black middle line.
+`h` = your camera height. Example for h = 5 cm:
+
+| | rule | h = 5 cm |
+|---|---|---|
+| dash length | 0.3 x h | 1.5 cm |
+| gap between dashes | 0.45 x h | 2.3 cm |
+| dash width | 0.1 x h | 0.5 cm |
+| solid edge lines, left and right of the middle | 1.4 x h | 7 cm |
+
+Look first (nothing is sent). The **yellow line** must lie on the dashes:
 ```powershell
 .venv\Scripts\python src\drive_car.py --dry-run --show --seconds 20
 ```
-Write down the line `Camera: ... measured ... fps`.
-
-**Check the horizon** (important, the detector depends on the camera tilt). Put the car on the floor and look at the
-end of a long straight road or corridor: the row in the picture where the two sides of the floor would meet is the horizon.
-Set `horizon` in `config.json` to (that row) / (picture height); the course videos give 0.45. To see the
-row that is used now (red line), run `.venv\Scripts\python src\process_video.py <original.mp4 of the run> --debug`.
-
-## 3. Wheels in the air
-Use `beginner_car_control.py` from the course starter code (click its window first).
-
-| Test | Do this | Good result |
-|---|---|---|
-| Steering | `A`, `D`, `C` | left, right, straight; both sides turn the same amount |
-| Throttle | `W`, then `SPACE` | wheels turn forward, then stop |
-| Car's own stop | `W`, then switch off the laptop's WiFi | wheels stop by themselves; write down after how long |
-
-**If the wheels do not stop when the WiFi is off: no software can stop the car in that case.
-Always keep a hand next to the car.**
-
-Then our program. Hold the car at its normal height above a dashed black line on white paper
-(at least 4 dashes, 2 cm long; distance from one dash center to the next = 0.75 x the camera height, about 4 cm for a 5 cm high camera):
+Then let it drive for 3 seconds. At the end of the paper it must stop by itself:
 ```powershell
-.venv\Scripts\python src\drive_car.py --show --seconds 30
+.venv\Scripts\python src\drive_car.py --show --seconds 3
 ```
-| Test | Do this | Good result |
-|---|---|---|
-| Emergency stop | click the window, press `SPACE` | wheels stop at once |
-| Ctrl+C | press it in PowerShell | wheels stop at once |
-| Crash | Task Manager -> Details -> end the python.exe that uses the most CPU | wheels stop within half a second |
-| Lost line | turn the camera to an empty white wall or paper | wheels slow down and stop (about 0.4 s) |
 
-If the wheels do not turn at all, the speed cap may be too low for the motor: add `--max-speed 60`.
-Shoes, hands and furniture are now mostly ignored, but not always: keep a hand next to the car.
-On the dark printed mat add `--style dark`.
-
-## 4. Measure on the floor
-| What | How | Where in `config.json` |
-|---|---|---|
-| Camera delay | film a running phone stopwatch with the car, photograph stopwatch + laptop screen together, 5 times | part of `delay_frames` (40 ms = 1) |
-| Command delay | slow-motion film of the key press and the wheels | part of `delay_frames` |
-| Speed | seconds for 1 metre | `max_speed_cms` (at speed 100%) |
-| Straight | does it drive straight at wheel 50%? | `steering_center` |
-| Smallest throttle that moves the car | raise slowly | `throttle_start` |
-| Camera height, wheelbase | ruler | `cam_height_cm`, `wheelbase_cm` |
-| Turning circle, left and right | full steering, measure the diameter | needed for the track; tell the team |
-
-After measuring, change `value` **and** set `"source": "measured"`.
-`python src/config.py` lists what is still a guess.
+## 7. Ready?
+```powershell
+.venv\Scripts\python src\config.py ready
+```
+`READY` and all four program stops OK -> go on with [TRACK_DAY.md](TRACK_DAY.md).
+**Send us `config.json`, `output\hw_camera.png` and this table.** We then train the controller again with your numbers.
 
 ## Results
 | Test | Result | Date / who |
 |---|---|---|
-| Camera size and fps, horizon | | |
-| Steering direction, left = right? | | |
-| Car stops by itself without WiFi? After how long? | | |
-| SPACE / Ctrl+C / crash / lost line | | |
-| Camera delay, command delay | | |
-| Smallest throttle, speed | | |
-| Camera height, wheelbase, turning circles | | |
+| Unit tests on Windows: OK? | | |
+| Picture size, frames per second, longest gap | | |
+| Horizon, focal | | |
+| Steering: left first, then right? | | |
+| Stops: normal / frozen / crashed / SPACE | | |
+| Stops by itself when the WiFi is lost? | | |
+| Throttle start (3 tries) | | |
+| Steering center | | |
+| Speed: distance after 1 s and after 3 s at 40% | | |
+| Turning circle left / right | | |
+| Delay: median, smallest, largest | | |
+| Camera height, axle to axle, car width | | |
+| Paper strip: yellow line right? Stopped at the end? | | |

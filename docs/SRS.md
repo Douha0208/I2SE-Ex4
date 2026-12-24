@@ -57,7 +57,9 @@ Students (not only CS) running a race – the system must be simple to install a
 | FR-8 | Run the same controller inside a simulation of the FPV car. | Must |
 | FR-9 | Web app (phone): start, emergency stop, live overlay, lap timer. | Must |
 | FR-10 | Count laps and lap times (manual button in web app, automatic later). | Should |
-| FR-11 | Benchmark script: score a run (laps, off-track events, mean |offset|). | Should |
+| FR-11 | Benchmark script: score simulated races (`benchmark.py`) and real runs (`review_run.py`). | Must |
+| FR-11a | Training: search controller settings, accept them only on races not used for the search. | Must |
+| FR-11b | Guided checks and measurements of the real car (`hw_check.py`). | Should |
 | FR-12 | Tune parameters (thresholds, gains, speeds) from a config, no code change. | Should |
 
 ## 4. Non-functional requirements

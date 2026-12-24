@@ -27,7 +27,7 @@ training (only if the simple approach is not good enough).
 
 ## Gate to get a car (preliminary requirements)
 - [x] **2a** Real-time middle-line + wheel/speed overlay on an FPV video (`src/process_video.py`) – works on the course videos 4–8.
-- [x] **2b** Simulation of the FPV car with our controller driving it (`src/simulator.py`) – 3 laps in 60 s, never off the road.
+- [x] **2b** Simulation of the FPV car with our controller driving it (`src/simulator.py`) – 4 laps in 60 s on both tracks, never off the road.
 
 ## Quick start
 ```bash
@@ -39,6 +39,7 @@ python src/process_video.py videos/<your_video>.mp4 --debug  # also writes the l
 python src/process_video.py videos/<dark mat>.mp4 --style dark
 python src/simulator.py                                      # 60 s simulated race -> output/sim_*
 python src/simulator.py --track oval --seconds 30
+python src/benchmark.py                                      # 10 simulated races, 1 minute
 ```
 Put the course FPV videos (from the Drive folder in the assignment) in `videos/`.
 **All numbers to tune** (steering, throttle, speed cap, controller, safety times, simulator) are in
@@ -48,7 +49,7 @@ in `CFG` at the top of `src/lane.py`.
 
 Tests: `python -m unittest discover -s tests`
 
-Windows and the real car, step by step: [docs/WINDOWS_HARDWARE_TEST.md](docs/WINDOWS_HARDWARE_TEST.md)
+Tested with Python 3.12 on Linux and on native Windows (with a fake car).
 
 ## How it works (KISS)
 Two track styles, chosen with `track_style` in `config.json` or `--style`:
@@ -60,9 +61,9 @@ white dashed middle line). Like the example in the assignment, the yellow "middl
 3. **Middle line:** the maybe-dashes are placed on the flat floor (simple perspective). There real
    dashes have about the same size and distance, and point along the line. The best row of dashes that
    starts near the car wins; one missing dash is allowed. No good row -> "not seen", never a guess.
-4. **Controller ("follow the carrot"):** pick the point on the yellow line 40% of the image
+4. **Controller ("follow the carrot"):** pick the point on the yellow line 36% of the image
    height ahead (green dot) and steer toward it:
-   `wheel = 50 + 50·angle/55°`, `speed = 60 − 30·|steer|` (slower in turns), smoothed.
+   `wheel = 50 + 50·gain·angle/55°`, `speed = 60 − 30·|steer|` (slower in turns), smoothed.
 5. Line not seen in this frame → hold the wheel and brake at once (thin gray line in the overlay);
    not seen for more than 10 frames → full stop. When the line is back, the car speeds up again.
 6. Camera images wider than 848 px are shrunk first (faster, and the thresholds fit).
@@ -93,27 +94,35 @@ These are small samples: 12 frames of one dark video say "much better", not "exa
 A small simulator in pure Python + OpenCV (no game engine to install – KISS):
 - **Track:** a top-down picture of a white mat with black solid edges and a black dashed
   middle line, like the course mat (`s_loop` with an S-bend like `demo2`, or `oval`).
-- **Camera:** a low (5 cm), wide-angle (110°) pinhole camera, 848×478 like the real car;
-  each frame is the mat seen in perspective, with blur and noise.
+- **Camera:** the same numbers as the real one (`horizon`, `focal`), 5 cm high, 848×478, with blur and noise.
 - **Car:** bicycle model – wheel% → front wheels ±30°, speed% → up to 1 m/s, with
-  80 ms command delay and a motor that needs ~0.3 s to reach the speed.
-- **Referee:** counts laps and lap times and checks if the car leaves the road.
+  80 ms delay and a motor that needs ~0.3 s to reach the speed.
+- **Sizes:** road width, dashes and lines have the same proportions to the camera height as in the course videos.
+- **Referee:** counts laps and lap times and checks that no wheel leaves the road.
 - **The controller is the same code** (`lane.py`) that runs on the real videos.
 
 Outputs: `sim_raw.mp4` (camera), `sim_overlay.mp4` (yellow line + map), `sim_controls.csv`.
 
-| Track | Top speed | Laps in 60 s | Lap time | Max distance from middle line |
-|-------|-----------|--------------|----------|-------------------------------|
-| s_loop (7.7 m) | 60% | 3 | 15.4 s (first lap) | 1.8 cm (edge at 15 cm) |
-| oval (7.2 m) | 60% | 4 | 13.6 s (first lap) | 2.1 cm |
+**Everything about the car in the simulator is still a guess** until we measure it: `hw_check.py` and
+`calibrate.py` turn measurements into `config.json` values.
 
-(Seeds 1 and 2. With more delay it gets close to the edge: 240 ms at top speed 12.8 cm, 320 ms at speed cap 40%
-11.4 cm. So measuring the real delay is important.)
+## Benchmark and training
+`python src/benchmark.py` drives 10 races of 25 s: three tracks, both directions, and a car that is worse than we
+think (more delay, weak steering, bad start). *Safe* = no wheel off and at most 85% of the free room beside the car used.
 
-Still to make it closer to the real car: measure the real camera height/angle, road width,
-top speed and steering of the car, and put them in `config.json` → `simulator`. (The course videos
-suggest that the real road is about half as wide, compared to the camera height, as in our simulator, and
-the dashes 3 times closer together. The simulator tells the detector its own camera and dash distance.)
+| Controller settings | Speed cap 40% | Speed cap 60% |
+|---|---|---|
+| M2: lookahead 0.40, gain 1.0, smooth 0.5 | 7/10 safe | 8/10 safe |
+| now: lookahead 0.36, gain 1.0, smooth 0.2 | **10/10 safe** | **10/10 safe** |
+
+`python src/train.py` (random search, about 5 minutes) looks for better settings on 4 of the races and accepts them only if
+they also win on 6 others it never used. Our current values started from its result and were then
+chosen by hand in a delay test, because its first winner was too sensitive to delay.
+
+**Delay decides how fast we may drive** (simulator, worst of two tracks): 160 ms total is fine at 60%; at 240 ms
+only 30% speed stays on the road; at 320 ms none does. So measure it first: `python src/hw_check.py delay`.
+
+On real data: `evaluate_lane.py` (is it the right line?) and `review_run.py` (every real run).
 
 ## Driving the real car (`src/drive_car.py`)
 ```
@@ -147,15 +156,11 @@ python src/drive_car.py --source videos/7.mp4 --car-ip 127.0.0.1  # terminal 2
 ```
 Tested only with this fake car. **Not tested on the real car yet.**
 
-### First day with the car – checklist
-1. Connect the laptop to the car's WiFi (`FPV-XXXX`); open the RTSP URL in VLC to check video.
-2. `python src/drive_car.py --dry-run --show` – watch the yellow line, nothing is sent.
-3. **Lift the car off the ground**, run `python src/drive_car.py --seconds 10`:
-   do the wheels turn the right way? If not, set `invert_steering` in `config.json`.
-4. Find the throttle where the car starts moving and the comfortable top speed → set
-   `throttle_start` and `throttle_full` in `config.json`.
-5. Measure camera height, road width and car speed → update `config.json`.
-6. On the track: start with the default `speed_cap` (40%), then raise it while it stays in the lane.
+### With the real car
+1. [docs/WINDOWS_HARDWARE_TEST.md](docs/WINDOWS_HARDWARE_TEST.md) – install on Windows, check and measure the car (no track needed).
+2. [docs/TRACK_DAY.md](docs/TRACK_DAY.md) – first slow run, full lap, tuning, recording.
+
+`python src/config.py ready` tells what is still missing before the first track test.
 
 ## Repository layout
 ```
@@ -167,12 +172,18 @@ src/drive_car.py      drive the real car: camera -> controller -> car_link, + re
 src/car_link.py       watchdog process: UDP packets to the car, safety stops
 src/recorder.py       original.mp4 + overlay.mp4 + controls.csv that match frame by frame
 src/check_recording.py  checks a recorded run
-src/config.py         reads config.json and lists what is still a guess
+src/config.py         reads / changes config.json, lists what is still a guess
+src/hw_check.py       guided checks and measurements on the real car
+src/calibrate.py      tape-measure results -> simulator settings
+src/benchmark.py      10 simulated races, one score
+src/train.py          searches better controller settings
+src/review_run.py     after a real run: recording valid? numbers, hints, list of runs
 src/fake_car.py       pretend to be the car (prints the commands) for testing
 config.json           all settings to tune on the car / track
 tests/                automatic tests
 docs/SRS.md           Software Requirements Specification
-docs/WINDOWS_HARDWARE_TEST.md  testing the real car on Windows
+docs/WINDOWS_HARDWARE_TEST.md  part A: install, check and measure the car
+docs/TRACK_DAY.md     part B: exact commands for the track
 videos/               input videos (not committed – large)
 output/               generated results (not committed)
 ```
@@ -184,9 +195,9 @@ output/               generated results (not committed)
 | 2 | SRS document | draft – `docs/SRS.md` |
 | 3 | Short technical review of related simulations | todo |
 | 4 | Find/construct the simulation (close to real video + control) | first version – `src/simulator.py` |
-| 5 | Control loop in the simulation | works – 3 laps / 60 s |
+| 5 | Control loop in the simulation | works – 4 laps / 60 s |
 | 6 | Overlay of lane center + Wheel/Speed on a real RC video | works on the white boards (97% of unseen frames), partly on the dark mat (67%) |
-| 7 | Training mechanism & benchmark (sim + real videos) | todo |
+| 7 | Training mechanism & benchmark (sim + real videos) | works in the simulator; repeat after measuring the car |
 | 8 | Testing strategy | todo |
 | 9 | Races recorded: original video, overlay video, CSV | recorder ready (`drive_car.py`), races need the car |
 | 10 | Recorded in-class demo | todo |
