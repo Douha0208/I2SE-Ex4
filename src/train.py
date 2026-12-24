@@ -7,7 +7,8 @@
    Bad settings are dropped after the first race.
 2. The best three and the current ones drive the TEST races. Training never saw these, and they
    are driven at the training speed and at the careful first-run speed.
-3. New settings are recommended only if they beat the current ones there.
+3. New settings are recommended only if they clearly beat the current ones there: more safe
+   races, or at least 5% more points.
 
 Measure the car first (hw_check.py, calibrate.py) and then train again: settings that are good
 for a wrong simulator can be bad for the real car.
@@ -37,6 +38,10 @@ def random_settings(rng: random.Random) -> dict:
     s = {k: round(rng.uniform(a, b), 2) for k, (a, b) in SEARCH.items()}
     s["speed_min"] = round(s["speed_min"])
     return s
+
+
+def clearly_better(new: tuple, old: tuple) -> bool:
+    return new[0] > old[0] or (new[0] == old[0] and new[1] > 1.05 * old[1])
 
 
 def main() -> None:
@@ -86,8 +91,8 @@ def main() -> None:
         print(f"{text:58}{results[i][0]:>5} {results[i][1]:6.1f} p{checked[i][0]:>7} {checked[i][1]:6.1f} p")
     print(f"All tries: {out}   ({time.monotonic() - t0:.0f} s)")
     winner = max(final, key=checked.get)
-    if winner == 0:
-        print("Nothing better was found. Keep the current settings.")
+    if not clearly_better(checked[winner], checked[0]):
+        print("Nothing clearly better was found. Keep the current settings.")
         return
     print("Better settings:")
     for k, v in tries[winner].items():

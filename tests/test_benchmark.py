@@ -5,6 +5,7 @@ import helpers  # noqa: F401
 from benchmark import TEST, TRAIN, run_one, score
 from lane import CFG
 from simulator import SIM
+from train import clearly_better
 
 
 class BenchmarkTest(unittest.TestCase):
@@ -25,6 +26,12 @@ class BenchmarkTest(unittest.TestCase):
             return {"meters": meters, "used": used, "safe": safe}
         self.assertGreater(score([r(5, .5), r(5, .5)]), score([r(50, .1), r(50, 1.1, False)]))
         self.assertGreater(score([r(10, .4)]), score([r(11, .8)]))
+
+    def test_training_ignores_tiny_differences(self):
+        self.assertFalse(clearly_better((12, 7.0), (12, 6.9)))
+        self.assertFalse(clearly_better((11, 9.0), (12, 6.9)))
+        self.assertTrue(clearly_better((12, 7.5), (12, 6.9)))
+        self.assertTrue(clearly_better((12, 5.0), (11, 6.9)))
 
     def test_training_never_sees_the_test_track(self):
         self.assertNotIn("test_loop", [s[0] for s in TRAIN.values()])
