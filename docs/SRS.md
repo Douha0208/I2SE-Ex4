@@ -46,6 +46,8 @@ Students (not only CS) running a race – the system must be simple to install a
 |----|-------------|----------|
 | FR-1 | Read video from a file, the live car stream (RTSP), or the simulation. | Must |
 | FR-2 | Detect the lane middle line in every frame and draw it in yellow. | Must |
+| FR-2a | Support a white board with black lines and a dark mat with white lines (a setting). | Must |
+| FR-2b | Report "not seen" instead of following another line (shoes, hands, edges, other roads). | Must |
 | FR-3 | Compute Wheel % and Speed % for every frame. | Must |
 | FR-4 | Draw Wheel % and Speed % on the overlay video. | Must |
 | FR-5 | Send commands to the car over UDP at ≥ 20 Hz. | Must |
@@ -69,11 +71,13 @@ Students (not only CS) running a race – the system must be simple to install a
 | NFR-6 | Maintainability: small modules (detection / control / I/O), documented settings. |
 
 ## 5. Acceptance criteria
-1. On a course FPV video, the overlay shows a correct yellow middle line in ≥ 95% of frames.
+1. On a course FPV video, the overlay shows a correct yellow middle line in ≥ 95% of hand-labelled
+   frames that were not used for tuning (`evaluate_lane.py --split validation`).
+   Status: white board 97% (35/36) - met; dark mat 67% (8/12) - **not met yet**.
 2. In the simulation, the car finishes ≥ 3 laps with no off-track event.
 3. On the real track: one full lap < 1 minute, autonomous, staying in the lane (minimum pass).
 4. All race artifacts (videos + CSV) are stored and linked in the README.
 
 ## 6. Open questions
-- Exact track appearance (line color / width) – check against the course videos.
+- Which track is used in the race: white board or dark mat?
 - Real mapping of throttle bytes to speed – measure on the car (raised off the ground first).

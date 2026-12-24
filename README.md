@@ -36,6 +36,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 python src/process_video.py videos/<your_video>.mp4          # -> output/
 python src/process_video.py videos/<your_video>.mp4 --debug  # also writes the line mask
+python src/process_video.py videos/<dark mat>.mp4 --style dark
 python src/simulator.py                                      # 60 s simulated race -> output/sim_*
 python src/simulator.py --track oval --seconds 30
 ```
@@ -50,13 +51,15 @@ Tests: `python -m unittest discover -s tests`
 Windows and the real car, step by step: [docs/WINDOWS_HARDWARE_TEST.md](docs/WINDOWS_HARDWARE_TEST.md)
 
 ## How it works (KISS)
-The course track is a **white mat** with **black solid edge lines** and a **black dashed
-middle line**. Like the example in the assignment, the yellow "middle line" is that dashed line.
-1. **Mask:** black pixels that lie on the white mat (the floor and the room are ignored).
-2. **Blobs:** small blobs = dashes, long blobs = edge lines (blue dots in the overlay).
-3. **Middle line:** chain the dashes from the car forward → yellow line. Pieces of the same
-   dash are merged; a few start dashes near the car are tried and the first one that continues
-   into a row of ≥3 dashes wins (a piece of an edge line or a shoe does not).
+Two track styles, chosen with `track_style` in `config.json` or `--style`:
+**white** (white board, black solid edges, black dashed middle line) and **dark** (printed dark mat,
+white dashed middle line). Like the example in the assignment, the yellow "middle line" is the dashed line.
+1. **Mask:** pixels that stand out from the mat right around them, so shadows and dark images are fine.
+   On the dark mat colored paint (yellow, green, red, blue) is ignored: the dashes are white.
+2. **Blobs:** long blobs = edge lines (blue dots in the overlay). Small blobs with mat all around = maybe dashes.
+3. **Middle line:** the maybe-dashes are placed on the flat floor (simple perspective). There real
+   dashes have about the same size and distance, and point along the line. The best row of dashes that
+   starts near the car wins; one missing dash is allowed. No good row -> "not seen", never a guess.
 4. **Controller ("follow the carrot"):** pick the point on the yellow line 40% of the image
    height ahead (green dot) and steer toward it:
    `wheel = 50 + 50·angle/55°`, `speed = 60 − 30·|steer|` (slower in turns), smoothed.
@@ -64,11 +67,27 @@ middle line**. Like the example in the assignment, the yellow "middle line" is t
    not seen for more than 10 frames → full stop. When the line is back, the car speeds up again.
 6. Camera images wider than 848 px are shrunk first (faster, and the thresholds fit).
 
-Results on the course videos 4–8: a line is drawn from the current frame in 96.1%
-of 5,268 frames (no line in 205; lost for more than 10 frames in a row in 8).
-A drawn line is not always the right line: in a check by eye of 78 sampled frames, 7 had a clearly
-wrong target. The dark printed mat is **not supported yet**. Known issue: when the car points off the mat (in the videos a person was
-driving), the line may start on a piece of the edge line.
+### Is it the right line?
+We marked the true middle line by hand in 84 random frames of the 7 course videos and added 24 frames of a
+room without a track (`tests/lane_labels.json`). Three videos were used for tuning, the other four only
+for the final score. *Correct* = the steering target is on the true line and the wheel differs by ≤10%.
+
+| Frames (not used for tuning) | Before | Now | Now: wrong / missed |
+|---|---|---|---|
+| white board (videos 4, 7, 8) | 25/36 = 69% | **35/36 = 97%** | 1 / 0 |
+| dark mat (2026110811270800) | 2/12 = 17% | **8/12 = 67%** | 4 / 0 |
+| room without a track (scored in both styles) | 2/24 = 8% | **24/24 = 100%** | 0 / 0 |
+
+On the tuning videos: white 24/24, dark 9/12, no track 22/24. Repeat it with
+`python src/evaluate_lane.py --videos videos [--split validation]`.
+These are small samples: 12 frames of one dark video say "much better", not "exactly 67%".
+
+**Known limits**
+- **Dark mat:** when only one or two dashes of our road are visible, the row of the road next to it can win.
+  Not reliable enough yet for a race on that mat.
+- **Camera tilt matters.** `horizon` in `config.json` was estimated from the course videos. An error of 3% of the
+  image height already costs accuracy, so check it on our car (see the Windows guide).
+- Dashes must be about `dash_step` camera heights apart, and 3 of them must be visible to start.
 
 ## Simulator (`src/simulator.py`)
 A small simulator in pure Python + OpenCV (no game engine to install – KISS):
@@ -85,14 +104,16 @@ Outputs: `sim_raw.mp4` (camera), `sim_overlay.mp4` (yellow line + map), `sim_con
 
 | Track | Top speed | Laps in 60 s | Lap time | Max distance from middle line |
 |-------|-----------|--------------|----------|-------------------------------|
-| s_loop (7.7 m) | 60% | 3 | 15.1–15.9 s | 8–10 cm (edge at 15 cm) |
-| oval (7.2 m) | 60% | 4 | 13.8–14.2 s | 8.1 cm |
+| s_loop (7.7 m) | 60% | 3 | 15.4 s (first lap) | 1.8 cm (edge at 15 cm) |
+| oval (7.2 m) | 60% | 4 | 13.6 s (first lap) | 2.1 cm |
 
-(The camera noise is random, so the numbers change a little from run to run.)
+(Seeds 1 and 2. With more delay it gets close to the edge: 240 ms at top speed 12.8 cm, 320 ms at speed cap 40%
+11.4 cm. So measuring the real delay is important.)
 
 Still to make it closer to the real car: measure the real camera height/angle, road width,
 top speed and steering of the car, and put them in `config.json` → `simulator`. (The course videos
-suggest that the real road is about half as wide, compared to the camera height, as in our simulator.)
+suggest that the real road is about half as wide, compared to the camera height, as in our simulator, and
+the dashes 3 times closer together. The simulator tells the detector its own camera and dash distance.)
 
 ## Driving the real car (`src/drive_car.py`)
 ```
@@ -139,6 +160,7 @@ Tested only with this fake car. **Not tested on the real car yet.**
 ## Repository layout
 ```
 src/lane.py           detection + controller + overlay drawing
+src/evaluate_lane.py  is it the right line? compares with hand-made labels
 src/process_video.py  run on a video file -> overlay mp4 + controls csv
 src/simulator.py      FPV car simulator driven by the same controller
 src/drive_car.py      drive the real car: camera -> controller -> car_link, + record the race
@@ -163,7 +185,7 @@ output/               generated results (not committed)
 | 3 | Short technical review of related simulations | todo |
 | 4 | Find/construct the simulation (close to real video + control) | first version – `src/simulator.py` |
 | 5 | Control loop in the simulation | works – 3 laps / 60 s |
-| 6 | Overlay of lane center + Wheel/Speed on a real RC video | works on the white course boards (videos 4–8), not on the dark mat |
+| 6 | Overlay of lane center + Wheel/Speed on a real RC video | works on the white boards (97% of unseen frames), partly on the dark mat (67%) |
 | 7 | Training mechanism & benchmark (sim + real videos) | todo |
 | 8 | Testing strategy | todo |
 | 9 | Races recorded: original video, overlay video, CSV | recorder ready (`drive_car.py`), races need the car |
