@@ -1,5 +1,5 @@
 # Software Requirements Specification (SRS)
-**Project:** Ex4 – The Amazing Race: autonomous FPV RC car  **Version:** 0.1 (draft)
+**Project:** Ex4 – The Amazing Race: autonomous FPV RC car  **Version:** 0.9 (matches the program; physical results are still missing)
 
 ## 1. Introduction
 ### 1.1 Purpose
@@ -15,7 +15,7 @@ recorded videos and in a simulation, and logs everything for benchmarking.
 | Term | Meaning |
 |------|---------|
 | FPV | First-Person View – video from a camera on the car |
-| Middle line | Center of the lane, midway between left and right lane edges |
+| Middle line | The dashed line in the middle of the road, between the two solid edge lines |
 | Wheel % | Steering command, 0 = full left, 50 = straight, 100 = full right |
 | Speed % | Throttle command, 0 = stop, 100 = max forward (no reverse) |
 | Lap | One full loop of the track |
@@ -26,7 +26,7 @@ recorded videos and in a simulation, and logs everything for benchmarking.
 ```
  RC car camera --RTSP video--> [Laptop: detect lane -> controller] --UDP commands--> RC car
                                         |
-                                web app (phone): start / stop / live overlay / lap counter
+                                web app (phone): start / STOP / live overlay / laps
 ```
 ### 2.2 Users
 Students (not only CS) running a race – the system must be simple to install and use (KISS).
@@ -34,7 +34,7 @@ Students (not only CS) running a race – the system must be simple to install a
 ### 2.3 Operating environment
 - Laptop with Python 3.10+, OpenCV; connected to the car's WiFi.
 - Car: Tech FPV car, video `rtsp://172.16.11.1/live/ch00_1`, control UDP `172.16.11.1:23458`.
-- Smartphone browser on the same network for the web app.
+- Smartphone browser on the same network for the web app (`web_app.py` on the laptop); no internet needed.
 
 ### 2.4 Constraints & assumptions
 - The track may change (shape, length); lane lines are visibly different from the floor.
@@ -55,8 +55,11 @@ Students (not only CS) running a race – the system must be simple to install a
 | FR-7 | Save original video, overlay video and CSV `time,frame,wheel,speed` at the original frame rate. | Must |
 | FR-7a | Videos and CSV match frame by frame; `check_recording.py` verifies it. | Must |
 | FR-8 | Run the same controller inside a simulation of the FPV car. | Must |
-| FR-9 | Web app (phone): start, emergency stop, live overlay, lap timer. | Must |
-| FR-10 | Count laps and lap times (manual button in web app, automatic later). | Should |
+| FR-9 | Web app (phone): choose simulator / look only / real car, start, emergency stop, live overlay, timer. It never steers. | Must |
+| FR-9a | STOP needs no PIN and is always visible; starting needs the PIN shown on the laptop. | Must |
+| FR-9b | If no phone is connected for 3 s during a real run started from the web app, the car stops. | Must |
+| FR-9c | After a run: enter laps and times off the lane, see the last runs, download videos and CSV. | Should |
+| FR-10 | Count laps and lap times: automatic in the simulator, by a button in the web app for the real car. | Should |
 | FR-11 | Benchmark script: score simulated races (`benchmark.py`) and real runs (`review_run.py`). | Must |
 | FR-11a | Training: search controller settings, accept them only on races not used for the search. | Must |
 | FR-11b | Guided checks and measurements of the real car (`hw_check.py`). | Should |
@@ -71,6 +74,7 @@ Students (not only CS) running a race – the system must be simple to install a
 | NFR-4 | Usability: install with one `pip install -r requirements.txt`; run with one command. |
 | NFR-5 | Reliability: one full lap < 60 s without leaving the lane in ≥ 4/5 attempts. |
 | NFR-6 | Maintainability: small modules (detection / control / I/O), documented settings. |
+| NFR-7 | The phone must not slow down the driving: pictures are made outside the control loop. |
 
 ## 5. Acceptance criteria
 1. On a course FPV video, the overlay shows a correct yellow middle line in ≥ 95% of hand-labelled
@@ -80,6 +84,25 @@ Students (not only CS) running a race – the system must be simple to install a
 3. On the real track: one full lap < 1 minute, autonomous, staying in the lane (minimum pass).
 4. All race artifacts (videos + CSV) are stored and linked in the README.
 
-## 6. Open questions
+## 6. How each requirement is checked
+"Computer" = automatic tests and simulator, without the car. Nothing here has been checked on the real car or track yet.
+
+| Requirement | Checked by | Status |
+|---|---|---|
+| FR-1, 3, 4, 7, 7a | `test_drive.py`, `check_recording.py` | OK on the computer; car camera open |
+| FR-2, 2a, 2b | `evaluate_lane.py`, `test_detection.py` | white board OK, dark mat not good enough |
+| FR-5, 6 | `test_car_link.py`, `test_lane.py` | OK with a pretend car |
+| FR-8, 11, 11a, 12 | `simulator.py`, `test_benchmark.py`, `test_config.py` | OK, but with guessed car numbers |
+| FR-9 to 9c, 10 | `test_web_app.py`, and used in a phone-size browser | OK with a pretend car; real phone and car WiFi open |
+| FR-11b | `test_hardware_tools.py` | OK with a pretend car |
+| NFR-1, 2, 7 | recorded videos played as a live camera, 0, 1 and 3 phones watching | newest picture to command: 95% under 30 ms, 25 pictures/s on our development computer; WiFi and camera delay not included |
+| NFR-3 | `test_car_link.py`, `test_web_app.py` | OK with a pretend car; must be repeated with the real car |
+| NFR-4 | installed and tested with Python 3.12 on Linux and Windows | OK |
+| NFR-5 | [TRACK_DAY.md](TRACK_DAY.md) | **not tested** |
+
+See [TESTING_STRATEGY.md](TESTING_STRATEGY.md) for the whole plan.
+
+## 7. Open questions
 - Which track is used in the race: white board or dark mat?
+- Can a phone reach the laptop inside the car's WiFi? (otherwise USB tethering, see [PHONE_APP.md](PHONE_APP.md))
 - Real mapping of throttle bytes to speed – measure on the car (raised off the ground first).

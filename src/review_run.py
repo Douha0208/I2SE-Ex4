@@ -51,6 +51,17 @@ def hints(r: dict) -> list[str]:
     return out
 
 
+def save_result(run: Path, laps, off, note: str = "", lap_times=()) -> tuple[dict, list[str]]:
+    """Check the recording and write result.json next to it."""
+    problems, _ = check(run)
+    r = {**numbers(run), "laps": laps, "off": off, "note": note,
+         "recording": "valid" if not problems else "; ".join(problems)}
+    if lap_times:
+        r["lap_times_s"] = list(lap_times)
+    (Path(run) / "result.json").write_text(json.dumps(r, indent=2), encoding="utf-8")
+    return r, problems
+
+
 def table(folder: Path) -> None:
     print(f"{'run':24}{'laps':>5}{'off':>5}{'time s':>8}{'speed':>7}{'seen':>8}  note")
     for f in sorted(folder.glob("race_*/result.json")):
@@ -74,10 +85,7 @@ def main() -> int:
     if not runs or not (runs[0] / "controls.csv").exists():
         raise SystemExit("No recorded run found.")
     run = runs[0]
-    problems, facts = check(run)
-    r = {**numbers(run), "laps": args.laps, "off": args.off, "note": args.note,
-         "recording": "valid" if not problems else "; ".join(problems)}
-    (run / "result.json").write_text(json.dumps(r, indent=2), encoding="utf-8")
+    r, problems = save_result(run, args.laps, args.off, args.note)
     print(run)
     for k, v in r.items():
         print(f"  {k:22} {v}")

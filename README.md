@@ -40,6 +40,7 @@ python src/process_video.py videos/<dark mat>.mp4 --style dark
 python src/simulator.py                                      # 60 s simulated race -> output/sim_*
 python src/simulator.py --track oval --seconds 30
 python src/benchmark.py                                      # 10 simulated races, 1 minute
+python src/web_app.py                                        # the phone app, also works without a car
 ```
 Put the course FPV videos (from the Drive folder in the assignment) in `videos/`.
 **All numbers to tune** (steering, throttle, speed cap, controller, safety times, simulator) are in
@@ -156,6 +157,13 @@ python src/drive_car.py --source videos/7.mp4 --car-ip 127.0.0.1  # terminal 2
 ```
 Tested only with this fake car. **Not tested on the real car yet.**
 
+## Phone app (`src/web_app.py`)
+A web page for the phone: choose **Simulator**, **Look only** or **DRIVE**, press Start, watch the yellow line live, press
+**STOP** at any time. It counts laps, stores the result and offers the recordings. It never steers: driving is the same
+code as `drive_car.py`. If the phone disappears, the car stops after 3 s. Only Python's own web server, nothing to install.
+How to use it: [docs/PHONE_APP.md](docs/PHONE_APP.md). Tested with a pretend car and a phone-size browser,
+**not yet with a real phone in the car's WiFi.**
+
 ### With the real car
 1. [docs/WINDOWS_HARDWARE_TEST.md](docs/WINDOWS_HARDWARE_TEST.md) – numbered checklist: install on Windows, check and measure the car (no track needed).
 2. [docs/TRACK_DAY.md](docs/TRACK_DAY.md) – first slow run, full lap, tuning, recording.
@@ -178,12 +186,16 @@ src/calibrate.py      tape-measure results -> simulator settings
 src/benchmark.py      10 simulated races, one score
 src/train.py          searches better controller settings
 src/review_run.py     after a real run: recording valid? numbers, hints, list of runs
+src/web_app.py        the phone app (server), web_page.html is its page
 src/fake_car.py       pretend to be the car (prints the commands) for testing
 config.json           all settings to tune on the car / track
 tests/                automatic tests
 docs/SRS.md           Software Requirements Specification
 docs/WINDOWS_HARDWARE_TEST.md  part A: install, check and measure the car
 docs/TRACK_DAY.md     part B: exact commands for the track
+docs/PHONE_APP.md     how to use the phone app
+docs/SIMULATION_REVIEW.md  which simulators exist, why we built our own
+docs/TESTING_STRATEGY.md   what is tested, how, and what is still open
 videos/               input videos (not committed – large)
 output/               generated results (not committed)
 ```
@@ -192,16 +204,31 @@ output/               generated results (not committed)
 | # | Task | Status |
 |---|------|--------|
 | 1 | Repo + problem + scope (this README) | done |
-| 2 | SRS document | draft – `docs/SRS.md` |
-| 3 | Short technical review of related simulations | todo |
+| 2 | SRS document | [docs/SRS.md](docs/SRS.md) – matches the program; physical results missing |
+| 3 | Short technical review of related simulations | done – [docs/SIMULATION_REVIEW.md](docs/SIMULATION_REVIEW.md) |
 | 4 | Find/construct the simulation (close to real video + control) | first version – `src/simulator.py` |
 | 5 | Control loop in the simulation | works – 4 laps / 60 s |
 | 6 | Overlay of lane center + Wheel/Speed on a real RC video | works on the white boards (97% of unseen frames), partly on the dark mat (67%) |
 | 7 | Training mechanism & benchmark (sim + real videos) | works in the simulator; repeat after measuring the car |
-| 8 | Testing strategy | todo |
+| 8 | Testing strategy | written – [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md); levels 5–7 need the car |
+| – | Smartphone web app | works with a pretend car – [docs/PHONE_APP.md](docs/PHONE_APP.md) |
 | 9 | Races recorded: original video, overlay video, CSV | recorder ready (`drive_car.py`), races need the car |
 | 10 | Recorded in-class demo | todo |
-| 11 | Conclusion: short description of results | todo |
+| 11 | Conclusion: short description of results | software part below; real races missing |
+
+## Conclusion (so far)
+**Shown on the computer:** a simple method without deep learning finds the dashed line on the white board in 97% of the
+unseen test frames. The same code drives 4 laps in 60 s in our simulator without leaving the road, and with a pretend car
+every tested error (frozen camera, crash, lost phone) ends in a stop.
+**Not good enough:** the dark mat (67%).
+**Main lesson:** delay limits the speed more than the steering formula does.
+**Not known yet:** everything about the real car and track.
+
+| Real races | Result |
+|---|---|
+| Best lap / laps in 60 s | _not driven yet_ |
+| Times off the lane | _not driven yet_ |
+| Links to the videos and CSV files | _not recorded yet_ |
 
 ## Team
 - _names / IDs here_

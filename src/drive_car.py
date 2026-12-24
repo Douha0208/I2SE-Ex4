@@ -28,15 +28,16 @@ import shutil
 import threading
 import time
 from collections import deque
+from functools import partial
 from pathlib import Path
 
 import cv2
 import numpy as np
 
 from car_link import CAR, CarLink, to_car_bytes
-from config import CONFIG_FILE, not_ready
-from lane import Controller, LaneDetector, draw_overlay
-from recorder import Recorder
+from config import CONFIG_FILE, load, not_ready
+from lane import CFG, Controller, LaneDetector, draw_overlay
+from recorder import Recorder, line_word
 
 WARM_UP_S = 2.0                                 # look at the live stream this long before driving
 
@@ -56,7 +57,7 @@ class Camera:
         self.fps = self.cap.get(cv2.CAP_PROP_FPS) or 25.0
         if not 5 <= self.fps <= 60:
             self.fps = 25.0
-        self.ended = False
+        self.ended = self._closing = False
         self._new: deque = deque(maxlen=60)     # (frame number, arrival time, image)
         self._lock = threading.Lock()
         self._thread = threading.Thread(target=self._loop, daemon=True)
@@ -65,16 +66,23 @@ class Camera:
 
     def _loop(self) -> None:
         t0, n = time.monotonic(), 0
-        while True:
+        while not self._closing:
             ok, f = self.cap.read()
             if not ok:
-                self.ended = True
-                return
+                break
             if self.is_file:                       # play the file in real time
                 time.sleep(max(0.0, t0 + n / self.fps - time.monotonic()))
             with self._lock:
                 self._new.append((n, time.monotonic(), f))
             n += 1
+        self.ended = True
+        self.cap.release()
+
+    def close(self) -> None:
+        """Let go of the camera, so that the next run can open it again."""
+        self._closing = True
+        if self._thread.is_alive():
+            self._thread.join(timeout=2)
 
     def take_new(self) -> list:
         """All frames since the last call, oldest first (empty list = nothing new)."""
@@ -102,14 +110,18 @@ class Camera:
 
 
 def drive(cam: Camera, link: CarLink, rec: Recorder, seconds: float, speed_cap: float,
-          invert: bool, show: bool, style: str | None = None) -> str:
-    """The control loop. Returns why it ended."""
+          invert: bool, show: bool, style: str | None = None, view=None, stop=None) -> str:
+    """The control loop. Returns why it ended.
+    For the web app: view(make_picture, wheel, speed, line) is told about every used frame;
+    stop() is asked all the time and returns a reason to stop, or an empty string."""
     det, ctrl = LaneDetector(style), Controller()
     last = None                                                  # (lane, wheel, speed) in force
     t_start = time.monotonic()
     while time.monotonic() - t_start < seconds:
         if link.tripped():
             return link.tripped()
+        if stop and (reason := stop()):
+            return reason
         new = cam.take_new()
         if not new:
             if cam.ended:
@@ -128,11 +140,58 @@ def drive(cam: Camera, link: CarLink, rec: Recorder, seconds: float, speed_cap: 
                 rec.add(s_id, s_t, s_frame, *last, None, processed=False)
         rec.add(fid, t_frame, frame, lane, wheel, speed, ctrl.target, processed=True)
         last = (lane, wheel, speed)
+        if view:
+            view(partial(draw_overlay, frame, lane, wheel, speed, ctrl.target), wheel, speed, line_word(lane))
         if show:
             cv2.imshow("drive_car (SPACE/Q = stop)", draw_overlay(frame, lane, wheel, speed, ctrl.target))
             if cv2.waitKey(1) & 0xFF in (ord(" "), ord("q"), 27):
                 return "stopped by key"
     return "time is up"
+
+
+def run_car(source: str, car_ip: str, port: int, seconds: float, max_speed: float, invert: bool | None = None,
+            dry_run: bool = False, show: bool = False, style: str | None = None, out_dir: str = "output",
+            view=None, stop=None) -> dict:
+    """One complete recorded run. Used by the command line and by web_app.py."""
+    CAR.update(load()["car"])                                    # config.json may have changed since the last run,
+    CFG.update(load()["controller"])                             # and the simulator changes some of these numbers
+    invert = CAR["invert_steering"] if invert is None else invert
+    if not_ready() and not dry_run:
+        print("NOTE: not measured on our car yet: " + ", ".join(not_ready()) + " (see docs/WINDOWS_HARDWARE_TEST.md)")
+    cam = Camera(source)
+    run_dir = Path(out_dir) / time.strftime("race_%Y%m%d_%H%M%S")
+    run_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy(CONFIG_FILE, run_dir)                            # remember the settings of this run
+    link = CarLink(car_ip, port, dry_run)
+    rec, reason, t0 = None, "error", time.monotonic()
+    try:
+        cam.warm_up()
+        rec = Recorder(run_dir, cam.fps)
+        print(f"{'DRY RUN - no commands sent. ' if dry_run else ''}Driving for {seconds:.0f} s"
+              f" (max speed {max_speed:.0f}%). Ctrl+C to stop. Recording to {run_dir}")
+        t0 = time.monotonic()
+        reason = drive(cam, link, rec, seconds, max_speed, invert, show, style, view, stop)
+    except KeyboardInterrupt:
+        reason = "stopped by Ctrl+C"
+    finally:
+        dur = time.monotonic() - t0
+        stopped = link.stop_car()                                # ALWAYS stop the car, before anything else
+        if not stopped:
+            print("WARNING: no STOP packet could be sent - the car may still move! Pick it up / switch it off.")
+        if rec is not None:
+            rec.close()
+        cam.close()
+        if show:
+            cv2.destroyAllWindows()
+    print(f"Stopped ({reason}). {dur:.1f} s, {link.sent} packets sent.")
+    result = {"code": 0, "reason": reason, "seconds": dur, "stopped": stopped, "run_dir": run_dir if rec else None}
+    if rec is None:
+        return result                                            # stopped before driving started
+    print(f"Recorded {rec.rows} frames, {rec.lost} lost{', ERROR: ' + rec.error if rec.error else ''}.\n-> {run_dir}")
+    if reason.startswith("TRIPPED"):
+        print("This was a safety stop. Check the car, the WiFi and the battery, then start again yourself.")
+        result["code"] = 2
+    return result
 
 
 def main() -> int:
@@ -150,39 +209,8 @@ def main() -> int:
     ap.add_argument("--out-dir", default="output")
     args = ap.parse_args()
 
-    if not_ready() and not args.dry_run:
-        print("NOTE: not measured on our car yet: " + ", ".join(not_ready()) + " (see docs/WINDOWS_HARDWARE_TEST.md)")
-    cam = Camera(args.source)
-    run_dir = Path(args.out_dir) / time.strftime("race_%Y%m%d_%H%M%S")
-    run_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copy(CONFIG_FILE, run_dir)                            # remember the settings of this run
-    link = CarLink(args.car_ip, args.port, args.dry_run)
-    rec, reason, t0 = None, "error", time.monotonic()
-    try:
-        cam.warm_up()
-        rec = Recorder(run_dir, cam.fps)
-        print(f"{'DRY RUN - no commands sent. ' if args.dry_run else ''}Driving for {args.seconds:.0f} s"
-              f" (max speed {args.max_speed:.0f}%). Ctrl+C to stop. Recording to {run_dir}")
-        t0 = time.monotonic()
-        reason = drive(cam, link, rec, args.seconds, args.max_speed, args.invert_steering, args.show, args.style)
-    except KeyboardInterrupt:
-        reason = "stopped by Ctrl+C"
-    finally:
-        dur = time.monotonic() - t0
-        if not link.stop_car():                                  # ALWAYS stop the car, before anything else
-            print("WARNING: no STOP packet could be sent - the car may still move! Pick it up / switch it off.")
-        if rec is not None:
-            rec.close()
-        if args.show:
-            cv2.destroyAllWindows()
-    print(f"Stopped ({reason}). {dur:.1f} s, {link.sent} packets sent.")
-    if rec is None:
-        return 0                                                 # stopped before driving started
-    print(f"Recorded {rec.rows} frames, {rec.lost} lost{', ERROR: ' + rec.error if rec.error else ''}.\n-> {run_dir}")
-    if reason.startswith("TRIPPED"):
-        print("This was a safety stop. Check the car, the WiFi and the battery, then start again yourself.")
-        return 2
-    return 0
+    return run_car(args.source, args.car_ip, args.port, args.seconds, args.max_speed, args.invert_steering, args.dry_run,
+                   args.show, args.style, args.out_dir)["code"]
 
 
 if __name__ == "__main__":

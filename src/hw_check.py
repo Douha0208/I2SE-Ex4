@@ -113,6 +113,7 @@ def camera(args) -> dict:
         for _, t, img in cam.take_new():
             arrived.append(t)
         time.sleep(0.005)
+    cam.close()
     if len(arrived) < 2:
         raise SystemExit("No frames arrived.")
     gaps = np.diff(arrived)
@@ -272,6 +273,7 @@ def delay(args) -> float | None:
             found += [d] if d is not None else []
     finally:
         link.stop_car()
+        cam.close()
         say("Stopped.")
     if len(found) < 3:
         print("Not enough clear jumps. More details in the picture, or --speed 50?")

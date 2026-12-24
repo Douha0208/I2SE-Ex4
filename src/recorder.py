@@ -29,6 +29,10 @@ HEADER = ["time", "frame", "wheel", "speed", "processed", "line"]
 QUEUE_FRAMES = 60                                # about 2.5 s; also limits the memory
 
 
+def line_word(lane) -> str:
+    return "seen" if lane.age == 0 else "lost" if lane.ok else "none"
+
+
 class Recorder:
     def __init__(self, run_dir: Path, fps: float) -> None:
         self.run_dir, self.fps = Path(run_dir), fps
@@ -68,8 +72,7 @@ class Recorder:
                     vis = draw_overlay(frame, lane, wheel, speed, target if processed else None)
                     writers[1].write(vis if small == full else cv2.resize(vis, small, interpolation=cv2.INTER_AREA))
                     saving.result()                              # both files stay in step
-                    line = "seen" if lane.age == 0 else "lost" if lane.ok else "none"
-                    log.writerow([f"{t - first[1]:.3f}", fid - first[0], wheel, speed, int(processed), line])
+                    log.writerow([f"{t - first[1]:.3f}", fid - first[0], wheel, speed, int(processed), line_word(lane)])
                     self.rows += 1
         except Exception as e:                   # a recording problem must never stop the driving
             self.error = f"{type(e).__name__}: {e}"

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Amazing Race</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 17px/1.4 system-ui, sans-serif; background: #17191c; color: #f2f2ee; max-width: 520px; margin: 0 auto;
+         padding: 12px 12px calc(110px + env(safe-area-inset-bottom)); touch-action: manipulation; }
+  h1, h2 { font-size: 20px; }
+  h2 { margin-bottom: 10px; }
+  .bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  #state { font-weight: 700; padding: 3px 12px; border-radius: 99px; background: #3a3e44; }
+  #state.driving { background: #ffd500; color: #17191c; }
+  #picture { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; border-radius: 8px; display: block; }
+  #empty { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; color: #8d9399; display: grid; place-items: center; }
+  .numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; text-align: center; }
+  .numbers div { background: #24272b; border-radius: 8px; padding: 6px 2px; font-size: 13px; color: #b9bdc2; }
+  .numbers b { display: block; font-size: 22px; color: #f2f2ee; font-variant-numeric: tabular-nums; }
+  section { background: #24272b; border-radius: 8px; padding: 14px; margin-top: 12px; }
+  label { display: block; margin-bottom: 12px; }
+  label span { float: right; color: #ffd500; font-weight: 700; }
+  input, select { width: 100%; font: inherit; padding: 10px; border-radius: 6px; border: 1px solid #555a61; background: #17191c;
+                  color: inherit; margin-top: 4px; }
+  input[type=range] { padding: 0; height: 36px; accent-color: #ffd500; }
+  button { font: 700 18px system-ui, sans-serif; width: 100%; min-height: 54px; border: 0; border-radius: 8px; cursor: pointer; }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #7cc4ff; outline-offset: 2px; }
+  .yellow { background: #ffd500; color: #17191c; }
+  .gray { background: #3a3e44; color: #f2f2ee; }
+  #stopbox { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+             background: #17191c; border-top: 1px solid #3a3e44; }
+  #stop { display: block; max-width: 496px; margin: 0 auto; min-height: 78px; font-size: 32px; background: #d92020; color: #fff; }
+  #stop:active { background: #8f0f0f; }
+  #message { margin-top: 10px; min-height: 24px; overflow-wrap: anywhere; }
+  #offline { background: #d92020; color: #fff; font-weight: 700; padding: 12px; border-radius: 8px; margin-bottom: 10px; }
+  .warn { color: #ffb35c; font-size: 15px; margin-bottom: 12px; }
+  .run { border-top: 1px solid #3a3e44; padding: 10px 0; font-size: 15px; }
+  .run a { color: #8fd0ff; margin-right: 16px; line-height: 2; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="bar"><h1>Amazing Race</h1><span id="state">...</span></div>
+<div id="offline" role="alert" hidden>NO CONNECTION to the computer. STOP may not work: pick the car up!</div>
+<img id="picture" alt="Camera picture with the yellow line" hidden>
+<div id="empty">The camera picture appears here</div>
+<div class="numbers">
+  <div><b id="time">0.0</b>seconds</div><div><b id="laps">0</b>laps</div>
+  <div><b id="wheel">50</b>wheel %</div><div><b id="speed">0</b>speed %</div>
+</div>
+<button id="lap" class="yellow" hidden>LAP finished</button>
+<p id="message" role="status"></p>
+
+<section id="result" hidden>
+  <h2>How did it go?</h2>
+  <label>Full laps <input id="r_laps" type="number" inputmode="decimal" min="0" step="0.5" value="0"></label>
+  <label>How often did a wheel leave the lane? <input id="r_off" type="number" inputmode="numeric" min="0" value="0"></label>
+  <label>Note <input id="r_note" maxlength="200"></label>
+  <button id="save" class="yellow">Save result</button>
+</section>
+
+<section id="setup">
+  <label>What to do
+    <select id="mode">
+      <option value="sim">Simulator (no car needed)</option>
+      <option value="look">Look only (the car does not move)</option>
+      <option value="car">DRIVE the real car</option>
+    </select></label>
+  <p id="measure" class="warn" hidden></p>
+  <label>Time <span id="seconds_v"></span><input id="seconds" type="range" min="5" max="120" step="5" value="60"></label>
+  <label>Highest speed <span id="max_v"></span><input id="max" type="range" min="20" max="60" step="5" value="40"></label>
+  <label>PIN (see the computer) <input id="pin" inputmode="numeric" autocomplete="off" maxlength="12"></label>
+  <button id="start" class="yellow">Start</button>
+</section>
+
+<section id="history">
+  <button id="show_runs" class="gray">Show recorded runs</button>
+  <div id="runs"></div>
+</section>
+
+<div id="stopbox"><button id="stop">STOP</button></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let status = {state: "ready"}, lastAnswer = Date.now(), capSet = false, stopping = false, shown = -1;
+try { $("pin").value = localStorage.getItem("pin") || ""; } catch (e) {}
+
+async function ask(path, data, ms = 1500) {          // every request has a time limit
+  const cancel = new AbortController(), timer = setTimeout(() => cancel.abort(), ms);
+  try {
+    const r = await fetch(path, data === undefined ? {signal: cancel.signal}
+      : {method: "POST", body: JSON.stringify(data), signal: cancel.signal});
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+async function command(path, data, ms) {
+  try {
+    const r = await ask(path, {pin: $("pin").value.trim(), ...data}, ms);
+    if (r.error) $("message").textContent = r.error;
+    return !r.error;
+  } catch (e) { $("message").textContent = "The computer did not answer."; return false; }
+}
+
+function draw() {
+  const s = status, run = s.state !== "ready";
+  $("state").textContent = s.state;
+  $("state").className = s.state;
+  $("time").textContent = (s.time || 0).toFixed(1);
+  $("laps").textContent = s.laps.length;
+  $("wheel").textContent = s.wheel;
+  $("speed").textContent = s.speed;
+  $("setup").hidden = run || s.ask_result;
+  $("result").hidden = !s.ask_result;
+  $("lap").hidden = !(s.state === "driving" && s.mode !== "sim");
+  $("history").hidden = run;
+  if (run) $("message").textContent = s.state === "connecting" ? "Connecting to the camera ..." :
+    s.line === "seen" ? "" : "The line is not seen - the car brakes.";
+  $("measure").hidden = !($("mode").value === "car" && s.not_measured.length);
+  $("measure").textContent = "Not measured on this car yet: " + s.not_measured.join(", ");
+  if (!capSet) { $("max").value = Math.min(60, s.speed_cap); capSet = true; labels(); }
+}
+function labels() {
+  $("seconds_v").textContent = $("seconds").value + " s";
+  $("max_v").textContent = $("max").value + " %";
+}
+
+async function pollStatus() {
+  try {
+    const before = status;
+    status = await ask("/status");
+    lastAnswer = Date.now();
+    if (stopping && status.state !== "ready") fetch("/stop", {method: "POST"}).catch(() => {});   // until it worked
+    if (status.state === "ready") stopping = false;
+    draw();
+    if (before.state !== "ready" && status.state === "ready") {
+      $("message").textContent = status.message;
+      $("r_laps").value = status.laps.length;
+    }
+  } catch (e) {}
+  $("offline").hidden = Date.now() - lastAnswer < 1500;
+  setTimeout(pollStatus, 300);
+}
+function pollPicture() {                             // the next picture is asked for only after this one arrived
+  if (status.state !== "driving" || status.frame === shown) return setTimeout(pollPicture, 100);
+  shown = status.frame;
+  const img = new Image();
+  img.onload = () => { $("picture").src = img.src; $("picture").hidden = false; $("empty").hidden = true; setTimeout(pollPicture, 60); };
+  img.onerror = () => setTimeout(pollPicture, 300);
+  img.src = "/picture.jpg?" + Date.now();
+}
+
+function stop(e) {
+  e.preventDefault();
+  stopping = true;
+  $("message").textContent = "STOP sent ...";
+  fetch("/stop", {method: "POST"}).catch(() => {});
+}
+$("stop").addEventListener("pointerdown", stop);     // reacts to the touch, not to lifting the finger
+$("stop").addEventListener("click", stop);
+$("start").onclick = async () => {
+  const mode = $("mode").value;
+  if (mode === "car" && !confirm("The car will DRIVE. Is it on the line and is someone next to it?")) return;
+  try { localStorage.setItem("pin", $("pin").value.trim()); } catch (e) {}
+  stopping = false;
+  $("message").textContent = "Starting ...";
+  await command("/start", {mode, seconds: +$("seconds").value, max_speed: +$("max").value});
+  scrollTo(0, 0);
+};
+$("lap").onclick = () => command("/lap", {});
+$("save").onclick = async () => {
+  $("message").textContent = "Checking the recording ...";
+  if (await command("/save", {laps: $("r_laps").value, off: $("r_off").value, note: $("r_note").value}, 60000)) {
+    status = await ask("/status"); draw(); $("message").textContent = status.message; $("r_note").value = ""; $("r_off").value = 0;
+  }
+};
+$("show_runs").onclick = async () => {
+  const list = await ask("/runs").catch(() => null);
+  $("runs").textContent = !list ? "The computer did not answer." : list.length ? "" : "No recorded runs yet.";
+  for (const r of list || []) {
+    const box = document.createElement("div"), text = document.createElement("div");
+    box.className = "run";
+    text.textContent = r.name.replace("race_", "") + (r.laps === null ? " - no result entered"
+      : ` - ${r.laps} laps, ${r.off} times off, ${r.seconds} s ${r.note || ""}`);
+    box.append(text);
+    for (const f of ["overlay.mp4", "original.mp4", "controls.csv"]) {
+      const a = document.createElement("a");
+      a.href = `/runs/${r.name}/${f}`; a.textContent = f;
+      box.append(a);
+    }
+    $("runs").append(box);
+  }
+};
+$("seconds").oninput = $("max").oninput = labels;
+$("mode").onchange = draw;
+labels(); pollStatus(); pollPicture();
+</script>
+</body>
+</html>

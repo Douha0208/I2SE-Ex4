@@ -30,6 +30,7 @@ import numpy as np
 
 from config import load
 from lane import CFG, Controller, LaneDetector, draw_overlay
+from recorder import line_word
 
 # ------------------------------------------------------------------ settings --
 SIM = {
@@ -195,8 +196,8 @@ def draw_map(track: Track, trail, car: Car, size=(240, 170)) -> np.ndarray:
 # ----------------------------------------------------------------------- race --
 def race(seconds: float, track_name: str, out_dir: Path | None = None, show: bool = False,
          stop_off_track: bool = True, seed: int | None = None, reverse: bool = False,
-         max_speed: float = 100, start_off_cm: float = 0) -> dict:
-    """out_dir=None: no videos (much faster, for benchmark.py and train.py)."""
+         max_speed: float = 100, start_off_cm: float = 0, view=None, stop=None) -> dict:
+    """out_dir=None: no videos (much faster, for benchmark.py and train.py). view, stop: see drive_car.drive()."""
     np.random.seed(seed)                                        # same seed = same camera noise
     track, cam = Track(track_name, reverse), Camera()
     x0, y0 = track.center[0] + start_off_cm * track.normal[0]
@@ -244,7 +245,9 @@ def race(seconds: float, track_name: str, out_dir: Path | None = None, show: boo
         unseen += lane.age > 0
         if off and stop_off_track and not out_dir:
             break
-        if not out_dir and not show:
+        if stop and stop():
+            break
+        if not out_dir and not show and not view:
             continue
         trail.append((car.x, car.y))
 
@@ -258,6 +261,8 @@ def race(seconds: float, track_name: str, out_dir: Path | None = None, show: boo
             raw.write(img)
             ovl.write(vis)
             log.writerow([f"{t:.3f}", frame_idx, wheel, speed])
+        if view:
+            view(lambda image=vis: image, wheel, speed, line_word(lane), laps)
         if show:
             cv2.imshow("simulator", vis)
             if cv2.waitKey(1) & 0xFF in (ord("q"), 27):
