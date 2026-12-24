@@ -7,7 +7,7 @@
     "steering_left":  {"value": 64,  "source": "starter", "note": "steering byte for wheel 0%"},
     "steering_center":{"value": 128, "source": "starter", "note": "steering byte that drives straight (trim here)"},
     "steering_right": {"value": 192, "source": "starter", "note": "steering byte for wheel 100%"},
-    "invert_steering":{"value": false, "source": "estimated", "note": "true if the car turns the wrong way"},
+    "invert_steering":{"value": false, "source": "measured", "note": "true if the car turns the wrong way"},
     "throttle_start": {"value": 128, "source": "estimated", "note": "throttle byte where the car just starts to move (128 = stop)"},
     "throttle_full":  {"value": 144, "source": "estimated", "note": "throttle byte for speed 100% (starter 'W' key = 138)"},
     "speed_cap":      {"value": 40,  "source": "chosen", "note": "never drive the real car above this speed %; raise slowly"}
