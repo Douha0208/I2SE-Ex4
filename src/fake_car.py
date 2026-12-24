@@ -13,8 +13,10 @@ import argparse
 import socket
 import time
 
-from drive_car import BASE_PACKET, CENTER, CONTROL_PORT, STEERING_LEFT, STEERING_RIGHT, \
-    THROTTLE_FULL, THROTTLE_STOP
+from car_link import BASE_PACKET, CAR, STOP, THROTTLE_STOP
+
+CONTROL_PORT, THROTTLE_FULL = CAR["port"], CAR["throttle_full"]
+STEERING_LEFT, STEERING_RIGHT = CAR["steering_left"], CAR["steering_right"]
 
 
 def main() -> None:
@@ -43,10 +45,10 @@ def main() -> None:
                 continue
             n += 1
             last = (p[9], p[10])
-            if time.time() - last_print >= 0.5 or last == (CENTER, THROTTLE_STOP):
+            if time.time() - last_print >= 0.5 or last == STOP:
                 wheel = (p[9] - STEERING_LEFT) / (STEERING_RIGHT - STEERING_LEFT) * 100
-                speed = (p[10] - THROTTLE_STOP) / (THROTTLE_FULL - THROTTLE_STOP) * 100
-                state = "STOP" if last == (CENTER, THROTTLE_STOP) else "drive"
+                speed = (p[10] - THROTTLE_STOP) / max(1, THROTTLE_FULL - THROTTLE_STOP) * 100
+                state = "STOP" if last == STOP else "drive"
                 print(f"t={time.time() - t0:6.2f}s  steering=0x{p[9]:02X} ({wheel:5.1f}%)  "
                       f"throttle=0x{p[10]:02X} ({speed:5.1f}%)  {state}")
                 last_print = time.time()
