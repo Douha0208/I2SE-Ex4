@@ -24,8 +24,11 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
+from config import load
+
 # ---------------------------------------------------------------- settings --
-# All the numbers you may want to tune are here. Use --debug to see the mask.
+# Detection numbers are here (use --debug to see the mask). The controller numbers, which we
+# tune on the car, are in config.json -> controller.
 CFG = {
     # where the mat is in the image (fractions of the image height)
     "roi_top": 0.50,
@@ -42,14 +45,7 @@ CFG = {
     "merge_dist": 0.025,    # blobs closer than this (x width) are pieces of the same dash
     "n_starts": 4,          # how many start dashes to try (best first)
     "start_band": 0.12,     # start dashes must be within 12% of the image height of the lowest one
-    # controller
-    "lookahead": 0.40,      # target point 40% of the image height ahead of the car
-    "max_angle_deg": 55,    # turning toward a point 55 deg off -> full lock (0% / 100%)
-    "gain": 1.0,
-    "speed_max": 60,        # % on a straight
-    "speed_min": 30,        # % in the sharpest turn
-    "smooth": 0.5,          # 0 = no smoothing, 0.9 = very smooth
-    "lost_frames": 10,      # keep the last middle line this many frames, then slow down
+    **load()["controller"],
 }
 
 
@@ -57,7 +53,8 @@ CFG = {
 class LaneResult:
     center_pts: list[tuple[int, int]]   # the middle line (dash centers), from the car forward
     edge_pts: list[tuple[int, int]]     # sample points on the solid edge lines (for display)
-    ok: bool                            # do we see the middle line?
+    ok: bool                            # seen now, or not longer than lost_frames ago
+    age: int = 0                        # frames since we really saw it (0 = in this frame)
 
 
 def line_mask(frame: np.ndarray) -> np.ndarray:
@@ -169,6 +166,11 @@ class LaneDetector:
         self.missing = 0
 
     def detect(self, frame: np.ndarray) -> LaneResult:
+        # Big camera images (720p / 1080p) are shrunk first: faster, and the pixel sizes in CFG fit.
+        scale = max(1.0, frame.shape[1] / CFG["process_width"])
+        if scale > 1:
+            frame = cv2.resize(frame, (CFG["process_width"], round(frame.shape[0] / scale)),
+                               interpolation=cv2.INTER_AREA)
         hgt, wid = frame.shape[:2]
         dashes, edges = find_blobs(line_mask(frame))
         start_x = self.last_chain[0][0] if self.last_chain else wid / 2
@@ -179,7 +181,9 @@ class LaneDetector:
         else:
             self.missing += 1
         ok = bool(self.last_chain) and self.missing <= CFG["lost_frames"]
-        return LaneResult(self.last_chain if ok else [], edges, ok)
+        def full_size(pts):
+            return pts if scale == 1 else [(int(x * scale), int(y * scale)) for x, y in pts]
+        return LaneResult(full_size(self.last_chain) if ok else [], full_size(edges), ok, self.missing)
 
 
 class Controller:
@@ -189,9 +193,10 @@ class Controller:
         self.target: tuple[int, int] | None = None
 
     def update(self, lane: LaneResult, width: int, height: int) -> tuple[int, int]:
-        if not lane.ok:
-            # Lost the middle line: keep the last wheel, slow down (safe default).
-            self.speed *= 0.8
+        if lane.age > 0 or not lane.ok:
+            # We do not see the line NOW, so the last line is old news: hold the wheel and brake
+            # from the first missing frame; lost for longer than lost_frames -> full stop.
+            self.speed = self.speed * CFG["lost_brake"] if lane.ok else 0.0
             self.target = None
             return round(self.wheel), round(self.speed)
 
@@ -222,19 +227,22 @@ def draw_overlay(frame: np.ndarray, lane: LaneResult, wheel: int, speed: int,
     hgt, wid = out.shape[:2]
     for p in lane.edge_pts:
         cv2.circle(out, p, 2, (255, 120, 0), -1)                       # edge lines: blue dots
-    if len(lane.center_pts) >= 2:
-        cv2.polylines(out, [np.array(lane.center_pts, np.int32)], False, (0, 255, 255), 6,
-                      cv2.LINE_AA)                                     # middle line: yellow
+    if len(lane.center_pts) >= 2:                                      # middle line: yellow
+        old = lane.age > 0                                             # (thin gray = an old line)
+        cv2.polylines(out, [np.array(lane.center_pts, np.int32)], False,
+                      (160, 160, 160) if old else (0, 255, 255), 2 if old else 6, cv2.LINE_AA)
     if target is not None:
         cv2.line(out, (wid // 2, hgt - 1), target, (0, 200, 0), 2, cv2.LINE_AA)
         cv2.circle(out, target, 7, (0, 200, 0), -1)                    # steering target
-    color = (0, 255, 0) if lane.ok else (0, 0, 255)
-    cv2.rectangle(out, (0, 0), (wid, 40), (0, 0, 0), -1)
-    cv2.putText(out, f"Wheel: {wheel}%   Speed: {speed}%", (10, 28),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2, cv2.LINE_AA)
-    bx, bw = wid - 170, 150                                            # steering bar
-    cv2.rectangle(out, (bx, 12), (bx + bw, 28), (255, 255, 255), 1)
-    cv2.line(out, (bx + bw // 2, 8), (bx + bw // 2, 32), (255, 255, 255), 1)
-    cv2.circle(out, (bx + int(bw * wheel / 100), 20), 6, color, -1)
+    color = (0, 0, 255) if not lane.ok else (0, 165, 255) if lane.age else (0, 255, 0)
+    k = max(1.0, wid / CFG["process_width"])                           # bigger image -> bigger text
+    def px(v):
+        return round(v * k)
+    cv2.rectangle(out, (0, 0), (wid, px(40)), (0, 0, 0), -1)
+    cv2.putText(out, f"Wheel: {wheel}%   Speed: {speed}%", (px(10), px(28)),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.8 * k, color, px(2), cv2.LINE_AA)
+    bx, bw = wid - px(170), px(150)                                    # steering bar
+    cv2.rectangle(out, (bx, px(12)), (bx + bw, px(28)), (255, 255, 255), px(1))
+    cv2.line(out, (bx + bw // 2, px(8)), (bx + bw // 2, px(32)), (255, 255, 255), px(1))
+    cv2.circle(out, (bx + int(bw * wheel / 100), px(20)), px(6), color, -1)
     return out
-

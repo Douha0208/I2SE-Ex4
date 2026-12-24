@@ -28,24 +28,15 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from config import load
 from lane import Controller, LaneDetector, draw_overlay
 
 # ------------------------------------------------------------------ settings --
 SIM = {
     # image / camera (same as the real car's video)
     "width": 848, "height": 478, "fps": 25,
-    "cam_height_cm": 5.0,       # the camera is very low (see the real videos)
-    "cam_pitch_deg": 3.0,       # looking slightly down
-    "hfov_deg": 110.0,          # wide-angle lens
-    # car
-    "wheelbase_cm": 10.0,
-    "max_steer_deg": 30.0,      # wheel 0% / 100% = 30 deg left / right
-    "max_speed_cms": 100.0,     # speed 100% = 1 m/s
-    "delay_frames": 2,          # WiFi + processing delay (2 frames = 80 ms)
-    # track (cm)
-    "road_half_cm": 15.0,       # middle line -> solid edge line
-    "line_cm": 1.5,             # width of the black lines
-    "dash_cm": 6.0, "gap_cm": 6.0,
+    # camera position, car and track sizes: config.json -> simulator (most are still estimates!)
+    **load()["simulator"],
     "px_per_cm": 4,             # resolution of the top-down picture
     # realism
     "noise": 4.0,               # camera noise (gray levels)
@@ -187,7 +178,9 @@ def draw_map(track: Track, trail, car: Car, size=(240, 170)) -> np.ndarray:
 
 
 # ----------------------------------------------------------------------- race --
-def race(seconds: float, track_name: str, out_dir: Path, show: bool, stop_off_track: bool) -> dict:
+def race(seconds: float, track_name: str, out_dir: Path, show: bool, stop_off_track: bool,
+         seed: int | None = None) -> dict:
+    np.random.seed(seed)                                        # same seed = same camera noise
     track, cam = Track(track_name), Camera()
     x0, y0 = track.center[0]
     car = Car(x0, y0, math.atan2(track.tangent[0][1], track.tangent[0][0]))
@@ -264,8 +257,9 @@ def main() -> None:
     ap.add_argument("--out-dir", default="output")
     ap.add_argument("--show", action="store_true", help="show a live window")
     ap.add_argument("--keep-going", action="store_true", help="don't stop when the car leaves the road")
+    ap.add_argument("--seed", type=int, help="repeat exactly the same race")
     args = ap.parse_args()
-    res = race(args.seconds, args.track, Path(args.out_dir), args.show, not args.keep_going)
+    res = race(args.seconds, args.track, Path(args.out_dir), args.show, not args.keep_going, args.seed)
     print("Result:")
     for k, v in res.items():
         print(f"  {k}: {v}")

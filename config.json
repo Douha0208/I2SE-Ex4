@@ -1,0 +1,43 @@
+{
+  "_help": "All settings to tune on the car / track. source = where the number comes from: 'measured' (we measured it on OUR car or track), 'estimated' (a guess - replace it!), 'starter' (from the course starter code, not checked on our car), 'chosen' (our design decision). After measuring: change value AND source. See the list: python src/config.py",
+  "car": {
+    "ip":             {"value": "172.16.11.1", "source": "starter", "note": "car address on its own WiFi"},
+    "port":           {"value": 23458, "source": "starter", "note": "UDP control port"},
+    "video_url":      {"value": "rtsp://172.16.11.1/live/ch00_1", "source": "starter", "note": "camera stream"},
+    "steering_left":  {"value": 64,  "source": "starter", "note": "steering byte for wheel 0%"},
+    "steering_center":{"value": 128, "source": "starter", "note": "steering byte that drives straight (trim here)"},
+    "steering_right": {"value": 192, "source": "starter", "note": "steering byte for wheel 100%"},
+    "invert_steering":{"value": false, "source": "estimated", "note": "true if the car turns the wrong way"},
+    "throttle_start": {"value": 128, "source": "estimated", "note": "throttle byte where the car just starts to move (128 = stop)"},
+    "throttle_full":  {"value": 144, "source": "estimated", "note": "throttle byte for speed 100% (starter 'W' key = 138)"},
+    "speed_cap":      {"value": 40,  "source": "chosen", "note": "never drive the real car above this speed %; raise slowly"}
+  },
+  "safety": {
+    "stale_s":        {"value": 0.3, "source": "chosen", "note": "no new frame/command for this long -> stop, continue when fresh again"},
+    "trip_s":         {"value": 1.0, "source": "chosen", "note": "stale or UDP errors for this long -> stop for good, a person must restart"}
+  },
+  "controller": {
+    "process_width":  {"value": 848,  "source": "chosen", "note": "bigger camera images are shrunk to this width before detection"},
+    "lookahead":      {"value": 0.40, "source": "chosen", "note": "target point, fraction of image height ahead of the car"},
+    "max_angle_deg":  {"value": 55,   "source": "chosen", "note": "target this far to the side -> full steering"},
+    "gain":           {"value": 1.0,  "source": "chosen", "note": "higher = sharper steering"},
+    "speed_max":      {"value": 60,   "source": "chosen", "note": "speed % on a straight"},
+    "speed_min":      {"value": 30,   "source": "chosen", "note": "speed % in the sharpest turn"},
+    "smooth":         {"value": 0.5,  "source": "chosen", "note": "0 = no smoothing, 0.9 = very smooth"},
+    "lost_frames":    {"value": 10,   "source": "chosen", "note": "line not seen: brake at once, full stop after this many frames"},
+    "lost_brake":     {"value": 0.8,  "source": "chosen", "note": "speed is multiplied by this on every frame without the line"}
+  },
+  "simulator": {
+    "cam_height_cm":  {"value": 5.0,   "source": "estimated", "note": "camera lens above the floor"},
+    "cam_pitch_deg":  {"value": 3.0,   "source": "estimated", "note": "camera looks down by this angle"},
+    "hfov_deg":       {"value": 110.0, "source": "estimated", "note": "camera horizontal field of view"},
+    "wheelbase_cm":   {"value": 10.0,  "source": "estimated", "note": "front axle to rear axle"},
+    "max_steer_deg":  {"value": 30.0,  "source": "estimated", "note": "front wheel angle at full steering"},
+    "max_speed_cms":  {"value": 100.0, "source": "estimated", "note": "car speed at speed 100%"},
+    "delay_frames":   {"value": 2,     "source": "estimated", "note": "camera-to-wheels delay in frames (1 frame = 40 ms)"},
+    "road_half_cm":   {"value": 15.0,  "source": "estimated", "note": "middle line to edge line; the course videos suggest about 1.4 x camera height"},
+    "line_cm":        {"value": 1.5,   "source": "estimated", "note": "width of the black lines"},
+    "dash_cm":        {"value": 6.0,   "source": "estimated", "note": "length of a dash"},
+    "gap_cm":         {"value": 6.0,   "source": "estimated", "note": "gap between dashes"}
+  }
+}

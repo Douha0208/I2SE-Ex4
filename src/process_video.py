@@ -17,7 +17,7 @@ from pathlib import Path
 
 import cv2
 
-from lane import Controller, LaneDetector, draw_overlay, line_mask
+from lane import CFG, Controller, LaneDetector, draw_overlay, line_mask
 
 
 def main() -> None:
@@ -43,7 +43,7 @@ def main() -> None:
 
     detector, ctrl = LaneDetector(), Controller()
     csv_path = out_dir / f"{name}_controls.csv"
-    lost = 0
+    lost = unseen = 0
     with open(csv_path, "w", newline="") as f:
         out = csv.writer(f)
         out.writerow(["time", "frame", "wheel", "speed"])
@@ -54,6 +54,7 @@ def main() -> None:
                 break
             lane = detector.detect(frame)
             lost += not lane.ok
+            unseen += lane.age > 0
             wheel, speed = ctrl.update(lane, w, h)
             out.writerow([f"{frame_idx / fps:.3f}", frame_idx, wheel, speed])
             vis = draw_overlay(frame, lane, wheel, speed, ctrl.target)
@@ -72,7 +73,9 @@ def main() -> None:
         mask_writer.release()
     if args.show:
         cv2.destroyAllWindows()
-    print(f"{frame_idx} frames @ {fps:.1f} fps, lane lost in {lost} frames")
+    print(f"{frame_idx} frames @ {fps:.1f} fps: no line drawn from this frame in {unseen}, "
+          f"lost for longer than {CFG['lost_frames']} frames in {lost}.\n"
+          "(A drawn line is not always the RIGHT line - look at the overlay video.)")
     print(f"-> {out_dir / f'{name}_overlay.mp4'}\n-> {csv_path}")
 
 
