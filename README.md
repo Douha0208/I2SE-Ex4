@@ -157,7 +157,7 @@ python src/drive_car.py --source videos/7.mp4 --car-ip 127.0.0.1  # terminal 2
 Tested only with this fake car. **Not tested on the real car yet.**
 
 ### With the real car
-1. [docs/WINDOWS_HARDWARE_TEST.md](docs/WINDOWS_HARDWARE_TEST.md) – install on Windows, check and measure the car (no track needed).
+1. [docs/WINDOWS_HARDWARE_TEST.md](docs/WINDOWS_HARDWARE_TEST.md) – numbered checklist: install on Windows, check and measure the car (no track needed).
 2. [docs/TRACK_DAY.md](docs/TRACK_DAY.md) – first slow run, full lap, tuning, recording.
 
 `python src/config.py ready` tells what is still missing before the first track test.

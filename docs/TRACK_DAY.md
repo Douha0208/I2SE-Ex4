@@ -4,6 +4,29 @@ Only after [part A](WINDOWS_HARDWARE_TEST.md). One person at the laptop (window 
 one person next to the car. **Nobody else touches the car or the laptop during a run.**
 Bring: chargers, tape measure, A4 paper, tape, this page printed, a USB stick.
 
+## 0. At home, after our OK: first self-driving on paper (recommended)
+Tape white paper to a strip of about 40 x 150 cm and draw or tape a dashed black middle line.
+`h` = your camera height. Example for h = 5 cm:
+
+| | rule | h = 5 cm |
+|---|---|---|
+| dash length | 0.3 x h | 1.5 cm |
+| gap between dashes | 0.45 x h | 2.3 cm |
+| dash width | 0.1 x h | 0.5 cm |
+| solid edge lines, left and right of the middle | 1.4 x h | 7 cm |
+
+Look first (nothing is sent). The **yellow line** must lie on the dashes:
+```powershell
+.venv\Scripts\python src\drive_car.py --dry-run --show --seconds 20
+```
+Then let it drive for 3 seconds. At the end of the paper it must stop by itself:
+```powershell
+.venv\Scripts\python src\drive_car.py --show --seconds 3
+```
+
+We send you `--max-speed` for your car; add it to every `drive_car.py` command if it is not 40.
+
+## At the track
 Start every PowerShell with `cd C:\I2SE-Ex4`. **Every run is recorded by itself** in `output\race_<time>`
 (original.mp4, overlay.mp4, controls.csv). After **every** run write down what you saw:
 ```powershell

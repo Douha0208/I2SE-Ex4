@@ -30,6 +30,7 @@ from drive_car import Camera
 
 WINDOW = "SPACE = STOP"
 MAX_SPEED = 60                                   # % - no test may be faster
+CONFIG_COMMAND = r".venv\Scripts\python src\config.py" if os.name == "nt" else "python src/config.py"
 MAX_THROTTLE = 150                               # the throttle test gives up here
 
 
@@ -136,7 +137,7 @@ def recommend(values: dict) -> None:
     if values:
         print("\nIf the result looks right, save it with:")
         for name, v in values.items():
-            print(f"    python src/config.py set {name} {str(v).lower()}")
+            print(f"    {CONFIG_COMMAND} set {name} {str(v).lower()}")
 
 
 # ------------------------------------------------------------- wheels in the air --
