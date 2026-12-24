@@ -30,7 +30,7 @@ from drive_car import Camera
 
 WINDOW = "SPACE = STOP"
 MAX_SPEED = 60                                   # % - no test may be faster
-CONFIG_COMMAND = r".venv\Scripts\python src\config.py" if os.name == "nt" else "python src/config.py"
+CONFIG_COMMAND = r".\go" if os.name == "nt" else "./go.sh"
 MAX_THROTTLE = 150                               # the throttle test gives up here
 
 

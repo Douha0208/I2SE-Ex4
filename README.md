@@ -2,6 +2,9 @@
 
 Intro to Software Engineering (I2SE) – Exercise 4.
 
+> **Branch `race-pink-track`:** settings for the pink track, 24 December 2026. **Start with [docs/HANDOFF.md](docs/HANDOFF.md).**
+> The course-video scores below were measured with the earlier settings (branch `m4-web-app`).
+
 ## Problem
 A mini FPV RC car streams video from a front camera over WiFi. Our software must
 **watch that video and drive the car by itself** (no human in the loop), completing
@@ -155,7 +158,7 @@ steering byte 9, throttle byte 10, XOR checksum byte 14; `0x80` = center / stop)
 python src/fake_car.py                                          # terminal 1
 python src/drive_car.py --source videos/7.mp4 --car-ip 127.0.0.1  # terminal 2
 ```
-Tested only with this fake car. **Not tested on the real car yet.**
+On the real car: steering and all stops tested with the wheels in the air, camera recorded on the track. **It has not driven by itself yet.**
 
 ## Phone app (`src/web_app.py`)
 A web page for the phone: choose **Simulator**, **Look only** or **DRIVE**, press Start, watch the yellow line live, press
@@ -188,11 +191,13 @@ src/train.py          searches better controller settings
 src/review_run.py     after a real run: recording valid? numbers, hints, list of runs
 src/web_app.py        the phone app (server), web_page.html is its page
 src/fake_car.py       pretend to be the car (prints the commands) for testing
+go.sh, go.bat         short commands for the track (Ubuntu/WSL, Windows)
 config.json           all settings to tune on the car / track
 tests/                automatic tests
 docs/SRS.md           Software Requirements Specification
 docs/WINDOWS_HARDWARE_TEST.md  part A: install, check and measure the car
 docs/TRACK_DAY.md     part B: exact commands for the track
+docs/HANDOFF.md       status, measurements, next steps at the track
 docs/PHONE_APP.md     how to use the phone app
 docs/SIMULATION_REVIEW.md  which simulators exist, why we built our own
 docs/TESTING_STRATEGY.md   what is tested, how, and what is still open

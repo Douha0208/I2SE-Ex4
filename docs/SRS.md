@@ -85,7 +85,7 @@ Students (not only CS) running a race – the system must be simple to install a
 4. All race artifacts (videos + CSV) are stored and linked in the README.
 
 ## 6. How each requirement is checked
-"Computer" = automatic tests and simulator, without the car. Nothing here has been checked on the real car or track yet.
+"Computer" = automatic tests and simulator, without the car. Real car so far: steering, stops (wheels in the air) and camera, see [HANDOFF.md](HANDOFF.md). It has not driven by itself yet.
 
 | Requirement | Checked by | Status |
 |---|---|---|
@@ -103,6 +103,6 @@ Students (not only CS) running a race – the system must be simple to install a
 See [TESTING_STRATEGY.md](TESTING_STRATEGY.md) for the whole plan.
 
 ## 7. Open questions
-- Which track is used in the race: white board or dark mat?
+- Which track is used in the race? (24 December 2026: tested on a pink board with black lines, style `white`)
 - Can a phone reach the laptop inside the car's WiFi? (otherwise USB tethering, see [PHONE_APP.md](PHONE_APP.md))
 - Real mapping of throttle bytes to speed – measure on the car (raised off the ground first).

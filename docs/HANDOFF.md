@@ -1,0 +1,256 @@
+# Handoff to Doha: pink track, 24 December 2026
+
+**At the track now? Do sections 1 to 4 in order.** The rest is background.
+Rule for everything: **write down only what you really see or measure.** Missing is fine, invented is not.
+
+| | |
+|---|---|
+| Branch | `race-pink-track` (= M4 + everything done on 24 December) |
+| The car has driven by itself? | **No, not yet** |
+| Line found on the real pink track? | **Yes**, see section 6 |
+| Stops tested on the real car? | **Yes, wheels in the air, from a Windows laptop.** Repeat them on yours |
+| Next | throttle, straight line, first 3 seconds, first lap |
+
+## 1. Install (Ubuntu / WSL, normal internet)
+Use a folder in your Linux home, not `/mnt/c`.
+```bash
+sudo apt update && sudo apt install -y git python3-venv libsm6 libice6 libgl1 libglib2.0-0 libxkbcommon-x11-0 libfontconfig1
+```
+```bash
+git clone -b race-pink-track https://github.com/Douha0208/I2SE-Ex4.git ~/I2SE-Race
+```
+```bash
+cd ~/I2SE-Race && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+```
+Tests, about 3 minutes, must end with `Ran 71 tests` and `OK`:
+```bash
+./go.sh test
+```
+Can a window open, and does SPACE arrive? Click the window, press SPACE. Must say `OK: SPACE arrived`:
+```bash
+./go.sh window
+```
+**Without this, SPACE cannot stop the car.** `go.sh` refuses to drive when no window can open.
+
+## 2. Check the connection on your laptop (wheels in the AIR)
+All earlier car tests ran on native Windows. **None of this has been tried with the car from WSL yet.**
+Car on a box, all four wheels free, one person at the car's switch. Connect **Windows** to the `FPV-...` WiFi (WSL uses it too).
+Close VLC and every phone app that uses the car. The chat/AI has no internet meanwhile, unless a phone is connected by USB tethering.
+
+| # | Command | What it checks | Must be |
+|---|---|---|---|
+| 1 | `./go.sh check` | WiFi, camera port, video for 10 s | `OK: the camera port answers`, about 25 frames per second, 0 gaps over 300 ms (Windows laptop: 25.0, longest gap 79 ms) |
+| 2 | `./go.sh steering` | **UDP commands arrive** | front wheels go left, then right |
+| 3 | `./go.sh stops` | 5 stops, see below | the first four `OK` |
+| 4 | `./go.sh wifilost` | WiFi lost. **Starts without a question**, disconnects by itself | wheels stop by themselves (they did on 24 December) |
+
+`stops`: answer `y` only if the wheels turned **and** stopped within 1 second. Test 4: click the small window, wait until the wheels
+turn, press SPACE. Test 5: switch the WiFi off in Windows, or answer `n` and use `./go.sh wifilost`.
+**One of the first four fails: do not put the car on the floor.**
+
+**If it does not work in WSL**
+| Problem | Try |
+|---|---|
+| `NOT ON THE CAR WIFI` | connect again; Windows likes to jump back to the university WiFi |
+| Port or video fails, but VLC in Windows shows `rtsp://172.16.11.1/live/ch00_1` | WSL network problem. **Do not lose time: use native Windows**, next lines |
+| Steering does nothing | same |
+
+**Plan B, native Windows (already works with this car):** install Python 3.12, then in PowerShell:
+```powershell
+git clone -b race-pink-track https://github.com/Douha0208/I2SE-Ex4.git C:\I2SE-Race
+```
+```powershell
+cd C:\I2SE-Race; py -3.12 -m venv .venv; .venv\Scripts\python -m pip install -r requirements.txt
+```
+
+### All commands
+| Ubuntu / WSL | Windows PowerShell | Does |
+|---|---|---|
+| `./go.sh check` | `.\go check` | connection and video |
+| `./go.sh window` | - | window and SPACE key |
+| `./go.sh steering` / `stops` | `.\go steering` / `stops` | wheels in the air |
+| `./go.sh wifilost` | [see below](#wifi-lost-on-windows) | wheels in the air |
+| `./go.sh throttle` / `straight` / `delay` | `.\go throttle` / `straight` / `delay` | on the floor |
+| `./go.sh look 60` | `.\go look 60` | records, sends nothing |
+| `./go.sh drive 60 40` | `.\go drive 60 40` | **drives** 60 s, at most 40% speed, records |
+| `./go.sh phone` | `.\go phone` | phone app |
+| `./go.sh review --laps 1 --off 0 --note "..."` | `.\go review ...` | result of the last run |
+| `./go.sh set NAME VALUE` | `.\go set NAME VALUE` | saves a measured value |
+| `./go.sh ready` / `config` / `test` | `.\go ready` / `config` / `test` | what is missing / all values / tests |
+
+**Stop, always:** click the video window and press SPACE, or Ctrl+C in the terminal, or pick the car up.
+
+## 3. Calibrate and drive
+Straight part of the track, 1 m free, one person walks beside the car.
+
+**3.1 Throttle, 3 times.** `./go.sh throttle` - Enter, click the small window, press **M** the moment it moves. Take the **largest** number and
+run the two printed `./go.sh set ...` lines of that try.
+
+**3.2 Straight, after 3.1.** `./go.sh straight` drives 2 s without steering. It goes left: 2 higher. Goes right: 2 lower. Repeat until straight.
+Save it, also if it stays 128:
+```bash
+./go.sh set car.steering_center 128
+```
+Write down the distance in cm (this is our only speed measurement).
+
+**3.3 Delay.** Car looks at boxes or books, nobody moves, 1 m free. `./go.sh delay`, then run the printed line.
+In our simulator 160 ms was fine; at 240 ms only 30% speed stayed on the road. Above 200 ms: use 30 instead of 40 below.
+
+**3.4 Look once more.** `./go.sh look 60`, push the car by hand around the whole track, **slowly, hand behind the car**. The yellow line must
+lie on the dashes, also in the sharpest bend. Wrong anywhere: do not drive there, keep the recording, see 3.6.
+
+**3.5 Drive.** Car on the dashed line, pointing along it. Next line only after the one before went well **twice**:
+```bash
+./go.sh drive 3 30
+```
+```bash
+./go.sh drive 10 30
+```
+```bash
+./go.sh drive 60 40
+```
+After **every** run, also bad ones: `./go.sh review --laps 1 --off 0 --note "what happened"`. `--laps` = full laps, `--off` = how often a wheel
+left the lane. It must say `recording  valid`.
+**A valid lap:** starts and ends at the same mark, under 60 s, nobody touches the car, no wheel leaves the lane.
+Lap time is needed: time it with a phone and film every run from the side.
+Good? **Collect at least 5 runs**, both directions if possible. Too slow: speed 45, then 50. Never change two things at once.
+
+**3.6 Problems**
+| You see | Change (one step, then test again) |
+|---|---|
+| Does not move, or stops in bends | `./go.sh set controller.speed_min 35`; charge the battery; throttle again |
+| Too fast even at 30% | `./go.sh drive 3 20` |
+| Cuts bends on the inside | `controller.lookahead` 0.02 lower (now 0.27; not below 0.23) |
+| Zigzag | `controller.gain` 0.8, or `lookahead` 0.02 higher (not above 0.30) |
+| Leaves the bend on the outside, wheel already at 0% or 100% | drive slower; the turning circle may be too big, measure it: `./go.sh pulse --speed 40 --seconds 4 --wheel 0` and `--wheel 100` |
+| Yellow line jumps to an edge line | start exactly on the dashed line; keep shadows, hair and hands away |
+| Green point on the line, but the car always drives beside it | `steering_center`, 3.2 |
+| `TRIPPED` | safety stop: camera or WiFi. Battery? Laptop closer? Then start again |
+
+**3.7 Save the settings** (normal internet), so that nothing is lost:
+```bash
+git add config.json && git commit -m "Calibration measured on the car" && git push
+```
+
+## 4. Phone app on the real car
+Only after `./go.sh drive` works. Start it with `./go.sh phone`; it prints a PIN.
+
+**In WSL the phone usually cannot reach the app directly.** This way is prepared but **not tested yet**; Plan B is simpler: run `.\go phone` in native Windows.
+1. In Ubuntu: `hostname -I` (first address, for example `172.18.17.44`; it changes after a restart).
+2. In a Windows PowerShell **as administrator**, with that address:
+   ```powershell
+   netsh interface portproxy add v4tov4 listenport=8000 listenaddress=0.0.0.0 connectport=8000 connectaddress=172.18.17.44
+   ```
+   ```powershell
+   New-NetFirewallRule -DisplayName "I2SE phone app" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow
+   ```
+3. Phone on the **car's WiFi**, mobile data off. Open `http://172.16.11.X:8000` = the **Windows** address beginning with 172.16.11 that `./go.sh phone` prints.
+4. No page? The car's WiFi may separate devices. Then connect the phone by USB, USB tethering on, and use the laptop's address of that network.
+5. Afterwards remove both: `netsh interface portproxy delete v4tov4 listenport=8000 listenaddress=0.0.0.0` and `Remove-NetFirewallRule -DisplayName "I2SE phone app"`.
+
+| Test, in this order | Must happen |
+|---|---|
+| Simulator | picture moves, STOP works |
+| Look only | live camera with yellow line, car stands still |
+| Drive, **wheels in the air**, press STOP | wheels stop at once |
+| Drive, wheels in the air, **lock the phone** | wheels stop after about 3 s |
+| Drive on the track, 1 lap | press LAP at the mark, save the result |
+
+Take a screenshot and film the phone and the car together. More: [PHONE_APP.md](PHONE_APP.md).
+
+## 5. Evidence checklist (we cannot come back)
+Everything a run records is in `output/race_<time>/`: `original.mp4`, `overlay.mp4`, `controls.csv`, `config.json`, `result.json`.
+- [x] FPV recording of the pink track, look only
+- [ ] Photos of the whole track from above and of the sharpest bend
+- [ ] Track: length, width, road between the edge lines, line width, dash, gap (cm)
+- [ ] Car: lens height, width, wheelbase again, **with a photo of the ruler** (confirms 4 / 2.5 / 3 cm)
+- [ ] Throttle (3 numbers), steering center, delay, distance in the 2 s straight drive
+- [ ] Look-only lap where the line is right everywhere
+- [ ] **At least one valid lap under 60 s**, filmed from outside
+- [ ] At least 5 recorded runs with `result.json`, failures too
+- [ ] Emergency stop and phone app on the real car, filmed
+- [ ] Demo video: problem, start, one lap, stop
+
+Before you leave, copy everything to Windows and then to our Google Drive (videos are too big for Git and are ignored by it):
+```bash
+tar czf ~/track-evidence.tgz output config.json && explorer.exe "$(wslpath -w ~)"
+```
+
+## 6. What we measured on 24 December
+**Safety and connection** (Windows laptop, wheels in the air, 40% speed, seen by the team)
+| Test | Result |
+|---|---|
+| Camera | 1280x720, 25.0 frames per second, longest gap 79 ms, no gap over 300 ms in 10 s |
+| Steering | left, then right: correct, not inverted |
+| Normal stop, frozen program, crashed program | passed |
+| SPACE | passed (first tries did not count: window not clicked, laptop on another WiFi) |
+| WiFi lost | wheels stopped by themselves; time not measured |
+
+**Car size, preliminary** (measuring points and units not confirmed; marked `estimated` in `config.json`): lens 4 cm high, width 2.5 cm, wheelbase 3 cm.
+
+**Not measured:** throttle, steering center, delay, speed, turning circle, lens angle, stopping distance.
+
+**Look-only recording** `race_20261224_195717`: pink board, black lines, car pushed by hand, nothing sent.
+- 1434 pictures, 57.3 s, 0 lost. The car really moved in the first 620; after that it stood still.
+- With the old settings the program reported the line in 1333 of the 1434 pictures (93%), and in 513 of the 620 moving ones (83%).
+- With the new settings: **551 of 620 moving pictures (89%)**. In most of the others hands or hair cover the line or the car is beside the road.
+- "Reported" is not the same as "right". We looked at 28 of them: at least 2 followed an **edge line** (pictures 275 and 592, car beside the line). No labelled score exists for this track yet.
+- After 58 s the camera stopped sending and the program made a safety stop. **We do not know why** (battery, WiFi or switched off).
+
+**Settings changed because of this recording**
+| Setting | Before | Now | Why |
+|---|---|---|---|
+| `controller.horizon` | 0.45 | **0.525** | read from the end of the floor in still pictures |
+| `controller.dash_step` | 0.75 | **1.7** | dashes are farther apart here; best of the tried values |
+| `controller.lookahead` | 0.36 | **0.27** | simulator with this geometry: 0/10 safe before, 10/10 with 0.27 |
+| `car.invert_steering` | false, a guess | false, measured | steering test |
+
+The simulator then used a guess of 20 degrees for the steering angle. With 30 degrees, as in `config.json`, 9 of 10 races are safe (one too close, with extra delay). **The simulator is no proof for the real car.**
+The course-video scores in the README (97% white, 67% dark) belong to the settings **before** this change (branch `m4-web-app`).
+
+**Original recording**
+| | |
+|---|---|
+| Google Drive link | **PENDING - not uploaded yet**, Malak uploads it by hand and puts the link here |
+| `original.mp4` | 29,493,206 bytes, MD5 `92e0669ff377489dc29bcf0e18af42b5` |
+
+## 7. Project status
+| Milestone | Branch | Status |
+|---|---|---|
+| Teammate's first version | `main` | unchanged |
+| M1 safety: watchdog, recording | in M3a | done |
+| M2 line detection, both track styles | in M3a | done |
+| M3a hardware tools, benchmark, training | `m3a-hardware-prep` | done, used on the real car |
+| M4 phone app, simulation review, testing strategy, SRS | `m4-web-app` | done, pretend car only |
+| M3b track tests | `race-pink-track` | **started: line found, no driving yet** |
+
+| Assignment requirement | Status |
+|---|---|
+| Problem and scope, SRS, simulation review, testing strategy | written; update with the real results |
+| Simulator and control loop in it | done, car numbers mostly guesses |
+| Middle line, wheel and speed on a real FPV video | done on course videos and on our own car's video |
+| Training and benchmark | done in the simulator; repeat with measured numbers |
+| Phone app | done with a pretend car; **real phone and real car pending** |
+| One autonomous lap under 60 s in the lane | **pending** |
+| Recorded races: original, overlay, CSV | recorder works on the real car; **races pending** |
+| Recorded demo, conclusion | **pending** |
+
+**Known limits**
+- Never driven by itself. Whether the car can make the sharpest bend is unknown.
+- When the car stands beside the road, an edge line can be taken for the middle line.
+- The dark mat is not reliable (8 of 12 test frames).
+- The M3a version sometimes ends with an abort message on Linux after its work is done; fixed since M4.
+- The `pulse` test does not notice lost WiFi. `drive` stops when the camera picture stops (tested with a pretend car).
+
+**Tested for this branch:** 71 automatic tests on Ubuntu 24.04 (WSL) with a fresh install; the commands without a car. **Not tested:** WSL with the real car, SPACE pressed by hand in a WSL window, the WSL phone route.
+
+## WiFi lost on Windows
+Wheels in the air; starts without a question:
+```powershell
+$j = Start-Job { Start-Sleep 6; netsh wlan disconnect }; '' | .\go pulse --speed 40 --seconds 10
+```
+
+## 8. Send back to Malak
+1. The pushed `config.json` (3.7) and its commit code.
+2. The Google Drive link of `track-evidence.tgz`.
+3. Photos, side videos, lap times, and what went wrong.

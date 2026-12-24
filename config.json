@@ -32,16 +32,16 @@
     "lost_brake":     {"value": 0.8,  "source": "chosen", "note": "speed is multiplied by this on every frame without the line"}
   },
   "simulator": {
-    "cam_height_cm":  {"value": 5.0,   "source": "estimated", "note": "camera lens above the floor (tilt and lens: controller.horizon, controller.focal)"},
-    "car_width_cm":   {"value": 6.0,   "source": "estimated", "note": "outside of the left wheel to outside of the right wheel"},
-    "wheelbase_cm":   {"value": 10.0,  "source": "estimated", "note": "front axle to rear axle"},
+    "cam_height_cm":  {"value": 4.0,   "source": "estimated", "note": "PRELIMINARY: 4 cm, team 24 Dec 2026, measuring points and units not confirmed; camera lens above the floor (tilt and lens: controller.horizon, controller.focal)"},
+    "car_width_cm":   {"value": 2.5,   "source": "estimated", "note": "PRELIMINARY: 2.5 cm, team 24 Dec 2026, measuring points and units not confirmed; outside of the left wheel to outside of the right wheel"},
+    "wheelbase_cm":   {"value": 3.0,  "source": "estimated", "note": "PRELIMINARY: 3 cm, team 24 Dec 2026, measuring points and units not confirmed; front axle to rear axle"},
     "max_steer_deg":  {"value": 30.0,  "source": "estimated", "note": "front wheel angle at full steering"},
     "max_speed_cms":  {"value": 100.0, "source": "estimated", "note": "car speed at speed 100%"},
     "motor_s":        {"value": 0.3,   "source": "estimated", "note": "time the motor needs to reach most of a new speed"},
     "delay_frames":   {"value": 2,     "source": "estimated", "note": "command -> seen by the camera -> next command, in frames (1 frame = 40 ms)"},
-    "road_half_cm":   {"value": 7.0,   "source": "estimated", "note": "middle line to edge line; 1.4 x camera height in the course videos"},
+    "road_half_cm":   {"value": 7.7,   "source": "estimated", "note": "from the pink-track video x the preliminary 4 cm camera height; middle line to edge line; 1.4 x camera height in the course videos"},
     "line_cm":        {"value": 0.5,   "source": "estimated", "note": "width of the lines; 0.1 x camera height in the course videos"},
-    "dash_cm":        {"value": 1.5,   "source": "estimated", "note": "length of a dash; 0.3 x camera height in the course videos"},
-    "gap_cm":         {"value": 2.25,  "source": "estimated", "note": "gap between dashes; 0.45 x camera height in the course videos"}
+    "dash_cm":        {"value": 3.4,   "source": "estimated", "note": "from the pink-track video x the preliminary 4 cm camera height; length of a dash; 0.3 x camera height in the course videos"},
+    "gap_cm":         {"value": 3.4,  "source": "estimated", "note": "from the pink-track video x the preliminary 4 cm camera height; gap between dashes; 0.45 x camera height in the course videos"}
   }
 }
