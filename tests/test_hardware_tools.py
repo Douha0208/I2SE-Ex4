@@ -21,7 +21,7 @@ import config
 import drive_car
 import hw_check
 import review_run
-from car_link import THROTTLE_STOP
+from car_link import CAR, THROTTLE_STOP
 
 
 class LiveCar:
@@ -96,7 +96,7 @@ class MoveTest(WithWindow):
         sent = [p[1:] for p in self.car.got]
         self.assertIn((64, 128), sent)
         self.assertIn((128, 134), sent)
-        self.assertEqual(sent[-10:], [(128, 128)] * 10)
+        self.assertEqual(sent[-10:], [(CAR["steering_center"], 128)] * 10)
 
     def test_space_stops_at_once(self):
         self.press = lambda: ord(" ") if self.car.moving() else 255
@@ -104,7 +104,7 @@ class MoveTest(WithWindow):
         with self.assertRaises(hw_check.Stopped):
             hw_check.move(self.args(self.car), [("go", 128, 134, 20)])
         self.assertLess(time.monotonic() - t0, 5)
-        self.assertEqual(self.car.got[-1][1:], (128, 128))
+        self.assertEqual(self.car.got[-1][1:], (CAR["steering_center"], 128))
 
     def test_throttle_finds_the_value_and_goes_up_step_by_step(self):
         self.press = lambda: ord("m") if self.car.got and self.car.got[-1][2] >= 131 else 255

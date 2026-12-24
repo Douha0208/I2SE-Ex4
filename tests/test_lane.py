@@ -38,11 +38,33 @@ class LostLineTest(unittest.TestCase):
     def test_full_stop_when_lost_for_long(self):
         self.assertEqual(self.ctrl.update(LaneResult([], [], False, CFG["lost_frames"] + 1), 848, 478)[1], 0)
 
-    def test_drives_on_when_the_line_is_back(self):
+    def test_stays_stopped_after_losing_the_line_for_long(self):
+        # pink track: a line found again later was often another lane or an edge line
         self.ctrl.update(LaneResult([], [], False, 99), 848, 478)
         for _ in range(20):
             _, speed = self.ctrl.update(LaneResult(LINE, [], True, 0), 848, 478)
+        self.assertEqual(speed, 0)
+        self.assertTrue(self.ctrl.gave_up)
+
+    def test_drives_on_after_a_short_gap(self):
+        self.ctrl.update(LaneResult(LINE, [], True, 3), 848, 478)
+        for _ in range(20):
+            _, speed = self.ctrl.update(LaneResult(LINE, [], True, 0), 848, 478)
         self.assertEqual(speed, CFG["speed_max"])
+
+    def test_wheel_eases_to_straight_while_the_line_is_missing(self):
+        self.ctrl.wheel = 95.0
+        wheels = [self.ctrl.update(LaneResult(LINE, [], True, age), 848, 478)[0] for age in (1, 2, 3, 4)]
+        self.assertEqual(wheels, sorted(wheels, reverse=True))
+        self.assertLess(wheels[-1], 75)
+
+    def test_one_frame_jump_to_another_line_is_ignored(self):
+        far_left = [(424, 450), (60, 380), (20, 300)]
+        wheel = self.ctrl.update(LaneResult(far_left, [], True, 0), 848, 478)[0]
+        self.assertEqual(wheel, self.wheel)                     # held, not full left
+        for _ in range(CFG["jump_frames"]):
+            wheel = self.ctrl.update(LaneResult(far_left, [], True, 0), 848, 478)[0]
+        self.assertLess(wheel, self.wheel)                      # it stayed there: accepted
 
     def test_detector_and_controller_on_a_track_that_disappears(self):
         det, ctrl, frame = LaneDetector(), Controller(), sim_frame()
@@ -50,7 +72,7 @@ class LostLineTest(unittest.TestCase):
             lane = det.detect(frame)
             _, driving = ctrl.update(lane, 848, 478)
         self.assertEqual(lane.age, 0)
-        self.assertGreater(driving, 30)
+        self.assertGreater(driving, 0)                    # it drives (top speed is in config.json)
         blank = np.full_like(frame, 200)
         speeds = []
         for i in range(CFG["lost_frames"] + 1):

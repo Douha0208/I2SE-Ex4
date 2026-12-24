@@ -19,6 +19,7 @@ import argparse
 import multiprocessing as mp
 import os
 import statistics
+import sys
 import time
 from pathlib import Path
 
@@ -47,8 +48,26 @@ def say(text: str) -> None:
     cv2.waitKey(1)
 
 
+# the same physical keys on a Hebrew keyboard layout
+HEBREW_KEYS = {"צ": "m", "/": "q", "ש": "a", "ג": "d", "ד": "s"}
+
+
+def terminal_key() -> int:
+    """A key typed in the terminal (works even when the small window is not clicked)."""
+    if os.name == "nt" or not sys.stdin.isatty():
+        return 255
+    import select
+    if not select.select([sys.stdin], [], [], 0)[0]:
+        return 255
+    ch = sys.stdin.read(1)
+    ch = HEBREW_KEYS.get(ch, ch.lower())
+    return ord(ch) if len(ch) == 1 and ord(ch) < 256 else 255
+
+
 def key() -> int:
     k = cv2.waitKey(5) & 0xFF
+    if k == 255:
+        k = terminal_key()
     if k in (ord(" "), ord("q"), 27):
         raise Stopped("stopped by key")
     return k
@@ -62,6 +81,11 @@ def move(args, steps, until_key: str = ""):
     """steps = [(text, steering byte, throttle byte, seconds)]. ALWAYS ends with STOP.
     until_key: return the number of the step in which this key was pressed."""
     link = CarLink(args.car_ip, args.port, dry_run=False)
+    old_tty = None
+    if os.name != "nt" and sys.stdin.isatty():           # keys typed in the terminal, no Enter
+        import termios, tty
+        old_tty = termios.tcgetattr(sys.stdin)
+        tty.setcbreak(sys.stdin.fileno())
     try:
         for i, (text, steering, throttle, seconds) in enumerate(steps):
             say(text)
@@ -70,11 +94,14 @@ def move(args, steps, until_key: str = ""):
                 link.set(steering, throttle, frame_age=0.0)
                 if link.tripped():
                     raise Stopped(link.tripped())
-                if until_key and key() == ord(until_key):
+                k = key()                                   # SPACE / Q raise Stopped
+                if until_key and k == ord(until_key):
                     return i
-                key()
         return None
     finally:
+        if old_tty is not None:
+            import termios
+            termios.tcsetattr(sys.stdin, termios.TCSADRAIN, old_tty)
         if not link.stop_car():
             print("WARNING: no STOP packet could be sent! Pick the car up / switch it off.")
         say("Stopped.")
@@ -195,10 +222,10 @@ def stops(args) -> dict:
     p.join()
     time.sleep(1.5)
     seen("crashed program")
-    print("4) SPACE: click the small window, wait until the wheels turn, press SPACE")
+    print("4) SPACE: wait until the wheels turn, then press SPACE here in the Ubuntu window")
     try:
         move(args, [("press SPACE while the wheels turn", center, throttle, 15)])
-        print("  no key arrived - did you click the window?")
+        print("  no key arrived - press SPACE in the Ubuntu window (not the small one)")
     except Stopped as e:
         print(f"  {e}")
     seen("SPACE key")

@@ -214,6 +214,33 @@ The course-video scores in the README (97% white, 67% dark) belong to the settin
 | Google Drive link | **PENDING - not uploaded yet**, Malak uploads it by hand and puts the link here |
 | `original.mp4` | 29,493,206 bytes, MD5 `92e0669ff377489dc29bcf0e18af42b5` |
 
+## 6b. What Doha measured on 24-25 December (her laptop, Ubuntu 24.04 / WSL, real car)
+**Safety:** all 5 stop tests passed on WSL (normal stop, frozen program, crashed program, SPACE, WiFi lost). On WSL, keys are typed in the **Ubuntu window**, not in the small picture window (`hw_check.py` reads both now, Hebrew keyboard too).
+
+| Setting | Before | Now | How |
+|---|---|---|---|
+| `car.steering_left` / `steering_right` | 64 / 192 | **0 / 255** | manual wheel test: the wheels keep turning all the way to 0x00 and 0xFF |
+| `car.steering_center` | 128 | **110** | `straight`: 128, 126 and 122 all drifted right, 110 drove straight |
+| `car.throttle_start` / `throttle_full` | 128 / 144 | **147 / 157** | `throttle`, 6 tries: moved at 144-150 (once not at all: low battery?) |
+| speed | - | about 20 cm/s at 40% | `straight`: 37, 40, 42, 40, 42 cm in 2 s |
+| `controller.gain` | 1.0 | **0.6** | full steering range doubled the turn; 1.0 zigzagged 0%-100% |
+| `controller.expo` (new) | - | **1.5** | soft small corrections, full ones in bends: stopped the zigzag on the straight |
+| `controller.smooth` | 0.2 | **0.0** | removed the delay it added |
+| `controller.lookahead` | 0.27 | **0.36** | the car turned too late into the sharp left bends |
+| `controller.max_angle_deg` | 55 | **45** | stronger turns in bends |
+| `controller.speed_max` / `speed_min` | 60 / 30 | **30 / 20** | slower in sharp bends |
+| `controller.mat_min_sat` (new) | - | **60** | pink mat colour ~120, grey carpet ~24: the carpet is not mat |
+
+**Code changes in `lane.py`** (74 automatic tests pass):
+- Line lost for more than a moment -> the car stops **for good** (it once drove on after another lane's line); while lost, the wheel eases to straight.
+- A target that jumps to the other side for 1-2 pictures is ignored (one wrong picture turned the car full left).
+- A target at the very bottom of the picture (the car stands on an edge line) is not trusted -> stop. Once the car drove 7 s on the carpet before this.
+- Motion-blurred dashes are found again (`white_line` 0.75, `min_contrast` 25): 8 of 8 problem pictures.
+
+**Drives (30%):** the right straight is smooth, the first left bend and the top straight work. **Every run so far failed at a sharp left bend near the mat edge** (the second corner, and the left bend of the S): the car reaches it on the outside and turns too late. The last 4 settings above were made for this and are **not tried on the car yet**. A hand-pushed lap (`race_20261224_235936`) found the line in 98% of pictures, right in every bend.
+
+**Next:** `./go.sh drive 40 30` from the start of the right straight, 2-3 times; then a full lap, faster, 5 recorded races, phone app.
+
 ## 7. Project status
 | Milestone | Branch | Status |
 |---|---|---|
@@ -222,7 +249,7 @@ The course-video scores in the README (97% white, 67% dark) belong to the settin
 | M2 line detection, both track styles | in M3a | done |
 | M3a hardware tools, benchmark, training | `m3a-hardware-prep` | done, used on the real car |
 | M4 phone app, simulation review, testing strategy, SRS | `m4-web-app` | done, pretend car only |
-| M3b track tests | `race-pink-track` | **started: line found, no driving yet** |
+| M3b track tests | `race-pink-track` | **driving by itself: half a lap so far** |
 
 | Assignment requirement | Status |
 |---|---|
@@ -236,7 +263,7 @@ The course-video scores in the README (97% white, 67% dark) belong to the settin
 | Recorded demo, conclusion | **pending** |
 
 **Known limits**
-- Never driven by itself. Whether the car can make the sharpest bend is unknown.
+- Drives by itself, but has not yet passed the sharp left bends near the mat edge (see 6b).
 - When the car stands beside the road, an edge line can be taken for the middle line.
 - The dark mat is not reliable (8 of 12 test frames).
 - The M3a version sometimes ends with an abort message on Linux after its work is done; fixed since M4.

@@ -38,10 +38,10 @@ CFG = {
     "roi_top": 0.50,
     "roi_bottom": 0.98,
     # white track: mat = brighter than 60% of the bright level, line = darker than 55% of the mat around it
-    "white_mat": 0.60, "white_line": 0.55,
+    "white_mat": 0.60, "white_line": 0.75,   # 0.55 missed motion-blurred dashes in pink-track bends
     # dark track: mat = darker than 70% of the bright level, line = brighter than the mat by 30% of it
     "dark_mat": 0.70, "dark_line": 0.30,
-    "min_contrast": 40,     # and at least this many gray levels between line and mat
+    "min_contrast": 25,     # (was 40, pink-track bends) and at least this many gray levels between line and mat
     # perspective: a pixel (x, y) is on the floor at X = (x - W/2) / (y - horizon),
     # Z = focal / (y - horizon) camera heights. horizon, focal and dash_step are in config.json.
     # All floor distances below are in "steps": 1 step = distance between neighbor dashes.
@@ -59,6 +59,11 @@ CFG = {
     "max_blobs": 25,        # only the nearest ones (keeps it fast)
     "near_weight": 0.6,     # points lost per step between the car and the first dash
     "min_quality": 0.45,    # average points per step (0..1) to believe a chain
+    "max_jump": 0.25,       # target moves more than this (x image width) in one frame = probably a wrong line
+    "jump_frames": 3,       # ... unless it stays there this many frames
+    "max_target_y": 0.92,   # a target lower than this (x image height) is not a real middle line
+    "mat_min_sat": 0,       # > 0: the mat must be this colorful (0..255); config.json
+    "expo": 1.0,            # steering curve: >1 = softer small corrections, same full lock (config.json)
     **load()["controller"],
 }
 
@@ -85,6 +90,12 @@ def line_mask(frame: np.ndarray, style: str) -> tuple[np.ndarray, np.ndarray]:
         around = cv2.resize(around, gray.shape[::-1])
         bright = np.percentile(gray, 90)
         is_mat = around > CFG["white_mat"] * bright
+        if CFG["mat_min_sat"] > 0 and is_mat.any():  # colored mat (pink): grey carpet / floor is not mat
+            sat = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)[..., 1]
+            sat = cv2.morphologyEx(cv2.resize(sat, small, interpolation=cv2.INTER_AREA), cv2.MORPH_CLOSE, kernel)
+            sat = cv2.resize(sat, gray.shape[::-1])
+            if np.median(sat[is_mat]) > CFG["mat_min_sat"]:    # only when the mat we see IS colorful
+                is_mat &= sat > CFG["mat_min_sat"]
         line = is_mat & (gray < CFG["white_line"] * around) & (cv2.subtract(around, gray) > CFG["min_contrast"])
         mat = is_mat & (gray > CFG["white_mat"] * bright)
     else:
@@ -275,7 +286,10 @@ def aim(pts, width: int, height: int) -> tuple[tuple[int, int], float]:
         below = CFG["focal"] * width / (CFG["dash_step"] * max(end[1], 0.7))      # rows below the horizon
         target = (int(width / 2 + end[0] * CFG["dash_step"] * below), int(CFG["horizon"] * height + below))
     angle = math.degrees(math.atan2(target[0] - car[0], car[1] - target[1]))
-    return target, max(-1.0, min(1.0, CFG["gain"] * angle / CFG["max_angle_deg"]))
+    x = max(-1.0, min(1.0, CFG["gain"] * angle / CFG["max_angle_deg"]))
+    # expo > 1: small corrections on a straight get softer (less weaving with camera delay),
+    # big ones in a bend still reach full lock
+    return target, math.copysign(abs(x) ** CFG["expo"], x)
 
 
 class Controller:
@@ -283,16 +297,46 @@ class Controller:
         self.wheel = 50.0
         self.speed = 0.0
         self.target: tuple[int, int] | None = None
+        self.gave_up = False                         # lost too long: stay stopped until restart
+        self.last_x: float | None = None             # last accepted target, x / image width
+        self.jumps = 0
+        self.bad = 0                                 # frames in a row with a target at the very bottom
 
     def update(self, lane: LaneResult, width: int, height: int) -> tuple[int, int]:
-        if lane.age > 0 or not lane.ok:
-            # We do not see the line NOW, so the last line is old news: hold the wheel and brake
-            # from the first missing frame; lost for longer than lost_frames -> full stop.
-            self.speed = self.speed * CFG["lost_brake"] if lane.ok else 0.0
+        if self.gave_up or lane.age > 0 or not lane.ok:
+            # We do not see the line NOW, so the last line is old news: brake from the first
+            # missing frame and ease the wheel back to straight (holding a hard turn drove the
+            # car off the mat on the pink track). Lost for longer than lost_frames -> full stop,
+            # and stay stopped: a line found later is often another lane or an edge line.
+            if not lane.ok:
+                self.gave_up = True
+            self.speed = 0.0 if self.gave_up else self.speed * CFG["lost_brake"]
+            self.wheel = 50 + (self.wheel - 50) * 0.8
             self.target = None
             return round(self.wheel), round(self.speed)
 
-        self.target, steer = aim(lane.center_pts, width, height)
+        target, steer = aim(lane.center_pts, width, height)
+        if target[1] > CFG["max_target_y"] * height:
+            # The "line" lies along the bottom of the picture: we are on (or past) an edge line,
+            # not following the middle line. Treat as not seen; for too long -> stop for good.
+            self.bad += 1
+            if self.bad > CFG["lost_frames"]:
+                self.gave_up = True
+            self.speed = 0.0 if self.gave_up else self.speed * CFG["lost_brake"]
+            self.wheel = 50 + (self.wheel - 50) * 0.8
+            self.target = None
+            return round(self.wheel), round(self.speed)
+        self.bad = 0
+        x = target[0] / width
+        if self.last_x is not None and abs(x - self.last_x) > CFG["max_jump"] and self.jumps < CFG["jump_frames"]:
+            # The target jumped across the picture in one frame. On the pink track this was a wrong
+            # chain (a dash joined to an edge line) that turned the car full left. Ignore it for a
+            # few frames: hold the wheel and brake a little. If it stays, it is real.
+            self.jumps += 1
+            self.speed *= CFG["lost_brake"]
+            self.target = None
+            return round(self.wheel), round(self.speed)
+        self.jumps, self.last_x, self.target = 0, x, target
         wheel = 50 + 50 * steer
         speed = CFG["speed_max"] - (CFG["speed_max"] - CFG["speed_min"]) * abs(steer)
         k = CFG["smooth"]

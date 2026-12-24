@@ -47,6 +47,7 @@ def check(c: dict) -> None:
         (0.2 <= ctl["horizon"] <= 0.6 and 0.2 <= ctl["focal"] <= 2, "horizon must be 0.2..0.6, focal 0.2..2"),
         (ctl["track_style"] in ("white", "dark"), "track_style must be white or dark"),
         (0 <= ctl["smooth"] < 1 and 0 <= ctl["lost_brake"] < 1, "smooth and lost_brake must be 0 <= x < 1"),
+        (1 <= ctl.get("expo", 1) <= 3, "expo must be 1..3"),
     ]
     for ok, message in rules:
         if not ok:
