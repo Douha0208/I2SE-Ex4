@@ -38,6 +38,9 @@ def check(c: dict) -> None:
         (0 <= car["speed_cap"] <= 100, "speed_cap must be 0..100"),
         (0 < safe["stale_s"] < safe["trip_s"] <= 2, "safety times must be 0 < stale_s < trip_s <= 2 seconds"),
         (0 <= ctl["speed_min"] <= ctl["speed_max"] <= 100, "speeds must be 0 <= speed_min <= speed_max <= 100"),
+        (0.2 <= ctl["dash_step"] <= 5, "dash_step must be 0.2..5 camera heights"),
+        (0.2 <= ctl["horizon"] <= 0.6 and 0.2 <= ctl["focal"] <= 2, "horizon must be 0.2..0.6, focal 0.2..2"),
+        (ctl["track_style"] in ("white", "dark"), "track_style must be white or dark"),
         (0 <= ctl["smooth"] < 1 and 0 <= ctl["lost_brake"] < 1, "smooth and lost_brake must be 0 <= x < 1"),
     ]
     for ok, message in rules:

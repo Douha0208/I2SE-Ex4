@@ -29,7 +29,7 @@ import cv2
 import numpy as np
 
 from config import load
-from lane import Controller, LaneDetector, draw_overlay
+from lane import CFG, Controller, LaneDetector, draw_overlay
 
 # ------------------------------------------------------------------ settings --
 SIM = {
@@ -123,6 +123,9 @@ class Camera:
         self.K = np.array([[f, 0, w / 2], [0, f, h / 2], [0, 0, 1]])
         self.pitch = math.radians(SIM["cam_pitch_deg"])
         self.horizon = int(h / 2 - f * math.tan(self.pitch))
+        # The camera and the dashes here are not like in the real videos: tell the detector.
+        CFG.update(horizon=self.horizon / h, focal=f / w, track_style="white",
+                   dash_step=(SIM["dash_cm"] + SIM["gap_cm"]) / SIM["cam_height_cm"])
         # simple room above the horizon: light wall getting darker to the top
         g = np.linspace(150, 215, max(1, self.horizon + 6))[:, None, None]
         self.sky = np.repeat((g * np.array([1.0, 1.0, 0.97])).astype(np.uint8), w, axis=1)

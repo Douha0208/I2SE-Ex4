@@ -97,9 +97,9 @@ class Camera:
 
 
 def drive(cam: Camera, link: CarLink, rec: Recorder, seconds: float, speed_cap: float,
-          invert: bool, show: bool) -> str:
+          invert: bool, show: bool, style: str | None = None) -> str:
     """The control loop. Returns why it ended."""
-    det, ctrl = LaneDetector(), Controller()
+    det, ctrl = LaneDetector(style), Controller()
     last = None                                                  # (lane, wheel, speed) in force
     t_start = time.monotonic()
     while time.monotonic() - t_start < seconds:
@@ -141,6 +141,7 @@ def main() -> int:
                     help="if the car turns the wrong way")
     ap.add_argument("--dry-run", action="store_true", help="do not send any command to the car")
     ap.add_argument("--show", action="store_true", help="show a live window (SPACE/Q = stop)")
+    ap.add_argument("--style", choices=("white", "dark"), help="track style (default: config.json)")
     ap.add_argument("--out-dir", default="output")
     args = ap.parse_args()
 
@@ -156,7 +157,7 @@ def main() -> int:
         print(f"{'DRY RUN - no commands sent. ' if args.dry_run else ''}Driving for {args.seconds:.0f} s"
               f" (max speed {args.max_speed:.0f}%). Ctrl+C to stop. Recording to {run_dir}")
         t0 = time.monotonic()
-        reason = drive(cam, link, rec, args.seconds, args.max_speed, args.invert_steering, args.show)
+        reason = drive(cam, link, rec, args.seconds, args.max_speed, args.invert_steering, args.show, args.style)
     except KeyboardInterrupt:
         reason = "stopped by Ctrl+C"
     finally:

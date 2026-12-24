@@ -1,16 +1,20 @@
 """Middle-line detection + simple steering/speed controller for an FPV RC car.
 
-The course track is a WHITE mat with BLACK solid edge lines and a BLACK DASHED
-middle line. Like the example in the assignment, the "middle line" we draw in
-yellow is that dashed line, and the car follows it.
+Two track styles (config.json -> controller -> track_style, or --style):
+  white  white board, black solid edge lines, black dashed middle line
+  dark   dark printed mat, white edge lines, white dashed middle line
+Like the example in the assignment, the "middle line" we draw in yellow is the dashed line.
 
 KISS pipeline (one frame in -> wheel% and speed% out):
-  1. Mask the black line pixels that lie on the white mat.
-  2. Split the mask into blobs. Small blobs = dashes, long blobs = edge lines.
-  3. Chain the dashes from the car forward -> the middle line (yellow).
-  4. Controller ("follow the carrot"): pick a point on the middle line a bit
-     ahead of the car and turn the wheel toward it. The sharper the turn,
-     the lower the speed.
+  1. Mask: pixels that stand out from the mat right around them (dark on white / white on dark).
+  2. Blobs: long blobs = edge lines. Small blobs that have mat on all sides = maybe dashes.
+  3. Put the maybe-dashes on the FLOOR (flat floor, fixed camera -> simple perspective).
+     There real dashes are easy to recognize: about the same size, the same distance apart,
+     and each one points along the line. Shoes, hands and pieces of edge lines are not.
+  4. Chain them from the car forward and give the chain points. The best chain is the middle
+     line; if no chain is good enough we say "I do not see it" (the car brakes) - never a guess.
+  5. Controller ("follow the carrot"): pick a point on the middle line a bit ahead of the car
+     and turn the wheel toward it. The sharper the turn, the lower the speed.
 
 Conventions (same as the assignment example):
   wheel 50% = straight, >50% = right, <50% = left (55% = a bit right).
@@ -30,21 +34,31 @@ from config import load
 # Detection numbers are here (use --debug to see the mask). The controller numbers, which we
 # tune on the car, are in config.json -> controller.
 CFG = {
-    # where the mat is in the image (fractions of the image height)
+    # where we look (fractions of the image height)
     "roi_top": 0.50,
     "roi_bottom": 0.98,
-    "white_frac": 0.80,     # mat = brighter than 80% of the ROI's bright level
-    "dark_frac": 0.50,      # line = darker than 50% of the bright level, inside the mat
-    # what counts as a dash (fractions of the image width / pixels)
-    "dash_min_area": 6,
-    "dash_max_area": 2500,
-    "dash_max_size": 0.13,  # a dash's bounding box is smaller than 13% of the width
-    "max_step": 0.22,       # max jump between two dashes in the chain (x width)
-    "max_turn_deg": 70,     # the chain may not bend more than this between dashes
+    # white track: mat = brighter than 60% of the bright level, line = darker than 55% of the mat around it
+    "white_mat": 0.60, "white_line": 0.55,
+    # dark track: mat = darker than 70% of the bright level, line = brighter than the mat by 30% of it
+    "dark_mat": 0.70, "dark_line": 0.30,
+    "min_contrast": 40,     # and at least this many gray levels between line and mat
+    # perspective: a pixel (x, y) is on the floor at X = (x - W/2) / (y - horizon),
+    # Z = focal / (y - horizon) camera heights. horizon, focal and dash_step are in config.json.
+    # All floor distances below are in "steps": 1 step = distance between neighbor dashes.
+    "max_dist": 10.7,       # farther dashes are too small to trust
+    "dash_len": (0.16, 2.7),
+    "dash_max_width": 1.2,
+    "edge_size": 0.16,      # a blob larger than this (x image width) that is not a dash = edge line
+    "mat_around": 0.75,     # part of the ring around a dash that must be mat
+    # the chain
+    "step_ratio": (0.55, 1.7),  # allowed distance between neighbor dashes
+    "axis_weight": 0.25,    # points lost when a dash points 45 deg away from the line (blur does that too)
+    "extend": 2.0,          # steps the line may be continued past its last dash
+    "max_turn_deg": 60,     # between two steps
     "max_dashes": 8,
-    "merge_dist": 0.025,    # blobs closer than this (x width) are pieces of the same dash
-    "n_starts": 4,          # how many start dashes to try (best first)
-    "start_band": 0.12,     # start dashes must be within 12% of the image height of the lowest one
+    "max_blobs": 25,        # only the nearest ones (keeps it fast)
+    "near_weight": 0.6,     # points lost per step between the car and the first dash
+    "min_quality": 0.45,    # average points per step (0..1) to believe a chain
     **load()["controller"],
 }
 
@@ -57,145 +71,209 @@ class LaneResult:
     age: int = 0                        # frames since we really saw it (0 = in this frame)
 
 
-def line_mask(frame: np.ndarray) -> np.ndarray:
-    """Binary mask (255 = black line pixel lying ON the white mat)."""
+def line_mask(frame: np.ndarray, style: str) -> tuple[np.ndarray, np.ndarray]:
+    """Two masks (255 = yes): line pixels, and mat pixels."""
     hgt = frame.shape[0]
-    gray = cv2.GaussianBlur(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (5, 5), 0)
-    roi = gray[int(hgt * CFG["roi_top"]):int(hgt * CFG["roi_bottom"])]
-    bright = float(np.percentile(roi, 90))
-    mat = (gray > CFG["white_frac"] * bright).astype(np.uint8)
-    mat = cv2.morphologyEx(mat, cv2.MORPH_CLOSE, np.ones((31, 31), np.uint8))  # swallow the lines
-    mat = cv2.erode(mat, np.ones((15, 15), np.uint8))                         # skip the mat border
-    mask = ((gray < CFG["dark_frac"] * bright) & (mat > 0)).astype(np.uint8) * 255
-    mask[: int(hgt * CFG["roi_top"])] = 0
-    mask[int(hgt * CFG["roi_bottom"]):] = 0
-    return mask
+    top, bottom = int(hgt * CFG["roi_top"]), int(hgt * CFG["roi_bottom"])
+    roi = cv2.GaussianBlur(frame[top:bottom], (3, 3), 0)
+    # "the mat right around" = the image without small things; done on a small copy (fast)
+    small = (roi.shape[1] // 4, roi.shape[0] // 4)
+    kernel = np.ones((17, 17), np.uint8)
+    if style == "white":
+        gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+        around = cv2.morphologyEx(cv2.resize(gray, small, interpolation=cv2.INTER_AREA), cv2.MORPH_CLOSE, kernel)
+        around = cv2.resize(around, gray.shape[::-1])
+        bright = np.percentile(gray, 90)
+        is_mat = around > CFG["white_mat"] * bright
+        line = is_mat & (gray < CFG["white_line"] * around) & (cv2.subtract(around, gray) > CFG["min_contrast"])
+        mat = is_mat & (gray > CFG["white_mat"] * bright)
+    else:
+        b, g, r = cv2.split(roi)
+        low, high = cv2.min(cv2.min(b, g), r), cv2.max(cv2.max(b, g), r)      # colors have a small "low"
+        around = cv2.morphologyEx(cv2.resize(low, small, interpolation=cv2.INTER_AREA), cv2.MORPH_OPEN, kernel)
+        around = cv2.resize(around, low.shape[::-1])
+        bright = np.percentile(low, 98)
+        over = cv2.subtract(low, around)
+        line = (over > CFG["dark_line"] * bright) & (over > CFG["min_contrast"])
+        mat = high < CFG["dark_mat"] * bright
+    out = []
+    for m in (line, mat):
+        full = np.zeros(frame.shape[:2], np.uint8)
+        full[top:bottom][m] = 255
+        out.append(full)
+    return out[0], out[1]
 
 
-def find_blobs(mask: np.ndarray) -> tuple[list[tuple[float, float]], list[tuple[int, int]]]:
-    """Return (dash centers, edge-line sample points)."""
-    wid = mask.shape[1]
-    n, labels, stats, cents = cv2.connectedComponentsWithStats(mask, connectivity=8)
-    dashes, edges = [], []
+def to_floor(xs, ys, hgt: int, wid: int) -> np.ndarray:
+    """Pixels -> positions on the floor (X right, Z forward) in dash steps."""
+    depth = np.maximum(np.asarray(ys, float) - CFG["horizon"] * hgt, 1.0) * CFG["dash_step"]
+    return np.stack([(np.asarray(xs, float) - wid / 2) / depth, CFG["focal"] * wid / depth], -1)
+
+
+@dataclass
+class Dash:
+    px: tuple[float, float]     # center in the image
+    pos: np.ndarray             # center on the floor
+    axis: np.ndarray            # direction it points to on the floor (unit vector)
+    length: float
+    width: float
+    cut: bool                   # partly outside the picture: size and direction are unknown
+
+
+def find_dashes(line: np.ndarray, mat: np.ndarray) -> tuple[list[Dash], np.ndarray]:
+    """Return (blobs that can be dashes, mask of the edge lines)."""
+    hgt, wid = line.shape
+    n, labels, stats, cents = cv2.connectedComponentsWithStats(line, connectivity=8)
+    dashes, edges = [], np.zeros_like(line)
     for i in range(1, n):
         x, y, w, h, area = stats[i]
-        if area < CFG["dash_min_area"]:
+        if area < 12:
             continue
-        if area <= CFG["dash_max_area"] and max(w, h) <= CFG["dash_max_size"] * wid:
-            dashes.append((float(cents[i][0]), float(cents[i][1])))
-        elif max(w, h) > CFG["dash_max_size"] * wid:
-            ys, xs = np.nonzero(labels[y:y + h, x:x + w] == i)
-            step = max(1, len(xs) // 25)
-            edges += [(int(x + a), int(y + b)) for a, b in zip(xs[::step], ys[::step])]
+        x0, y0, x1, y1 = max(0, x - 6), max(0, y - 4), min(wid, x + w + 6), min(hgt, y + h + 4)
+        blob = (labels[y0:y1, x0:x1] == i).astype(np.uint8)
+        ys, xs = np.nonzero(blob)
+        floor = to_floor(xs + x0, ys + y0, hgt, wid)
+        weight = 1 / np.maximum(ys + y0 - CFG["horizon"] * hgt, 1.0) ** 3        # far pixels cover more floor
+        pos = (floor * weight[:, None]).sum(0) / weight.sum()
+        d = floor - pos
+        val, vec = np.linalg.eigh((d * weight[:, None]).T @ d / weight.sum())
+        length, width = np.sqrt(12 * np.maximum(val[::-1], 1e-6))                # sides of an equal rectangle
+        cut = x <= 1 or x + w >= wid - 1 or y + h >= int(hgt * CFG["roi_bottom"]) - 1
+        size_ok = (cut or length >= CFG["dash_len"][0]) and length <= CFG["dash_len"][1] and width <= CFG["dash_max_width"]
+        if not size_ok or w > 0.25 * wid:
+            if max(w, h) > CFG["edge_size"] * wid:
+                edges[y0:y1, x0:x1][blob > 0] = 255
+            continue
+        ring = cv2.dilate(blob, np.ones((7, 9), np.uint8)) - cv2.dilate(blob, np.ones((3, 5), np.uint8))
+        ring[max(0, int(hgt * CFG["roi_bottom"]) - y0):] = 0                     # below the ROI: unknown
+        around = mat[y0:y1, x0:x1][ring > 0]
+        if pos[1] <= CFG["max_dist"] and len(around) and (around > 0).mean() >= CFG["mat_around"]:
+            dashes.append(Dash((float(cents[i][0]), float(cents[i][1])), pos, vec[:, 1], length, width, cut))
     return dashes, edges
 
 
-def merge_close(dashes, min_dist: float) -> list[tuple[float, float]]:
-    """A dash that the mask split into 2 pieces -> one point (their average)."""
-    out: list[list[float]] = []
-    for x, y in sorted(dashes, key=lambda p: -p[1]):
-        for m in out:
-            if math.hypot(x - m[0] / m[2], y - m[1] / m[2]) < min_dist:
-                m[0] += x; m[1] += y; m[2] += 1
-                break
-        else:
-            out.append([x, y, 1])
-    return [(m[0] / m[2], m[1] / m[2]) for m in out]
+def crosses(edges: np.ndarray, p, q) -> bool:
+    """Is there an edge line between two image points?"""
+    n = int(max(abs(p[0] - q[0]), abs(p[1] - q[1]))) + 1
+    xs = np.linspace(p[0], q[0], n).astype(int).clip(0, edges.shape[1] - 1)
+    ys = np.linspace(p[1], q[1], n).astype(int).clip(0, edges.shape[0] - 1)
+    return bool(edges[ys, xs].any())
 
 
-def chain_from(start, dashes, wid: int) -> list[tuple[float, float]]:
-    """Follow the dashes forward (up the image) from one start dash."""
-    left = [p for p in dashes if p != start]
-    cur = start
-    chain = [cur]
-    direction = None
-    while left and len(chain) < CFG["max_dashes"]:
-        best, best_cost = None, None
-        for p in left:
-            dx, dy = p[0] - cur[0], p[1] - cur[1]
-            dist = math.hypot(dx, dy)
-            if dy > 2 or dist > CFG["max_step"] * wid:   # must go forward, not too far
+def step_points(a: Dash, b: Dash) -> float:
+    """How well does dash b follow dash a? 1 = perfect, 0 = it does not."""
+    d = b.pos - a.pos
+    step = math.hypot(d[0], d[1])
+    ratio, points = step, 1.0
+    if ratio > CFG["step_ratio"][1] and not (a.cut or b.cut):    # maybe one dash between them is missing
+        ratio, points = ratio / 2, 0.6
+    if not CFG["step_ratio"][0] <= ratio <= CFG["step_ratio"][1]:
+        return 0.0
+    if step < 1.2 * (a.length + b.length) / 2:
+        return 0.0                                    # no gap between them: pieces of one line
+    points -= 0.5 * abs(math.log(ratio))
+    if not (a.cut or b.cut):
+        points -= 0.2 * abs(math.log(a.length / b.length))                   # same size?
+    for dash in (a, b):                               # long dashes must point along the line
+        if dash.length > 1.5 * dash.width and not dash.cut:
+            along = min(1.0, abs(d[0] * dash.axis[0] + d[1] * dash.axis[1]) / step)
+            points -= CFG["axis_weight"] * math.degrees(math.acos(along)) / 45
+    return max(0.0, points)
+
+
+def find_chain(dashes: list[Dash], edges: np.ndarray, last: list) -> list[Dash]:
+    """The best row of dashes that starts near the car, or [] if none is good enough."""
+    hgt, wid = edges.shape
+    near = sorted(dashes, key=lambda p: math.hypot(*p.pos))[:CFG["max_blobs"]]
+    follows = []                                      # for every dash: the 3 best next dashes
+    for a in near:
+        options = sorted(((step_points(a, b), k) for k, b in enumerate(near) if b is not a), reverse=True)
+        options = [o for o in options[:6] if o[0] > 0]
+        follows.append([o for o in options if not crosses(edges, a.px, near[o[1]].px)][:3])
+
+    def longest(chain: list[int], total: float) -> tuple[float, list[int]]:
+        """Try the possible next dashes; return the row with the most points."""
+        best = (total, chain)
+        if len(chain) >= CFG["max_dashes"]:
+            return best
+        for points, k in follows[chain[-1]]:
+            if k in chain:
                 continue
-            if direction is not None:
-                cos = (dx * direction[0] + dy * direction[1]) / (dist + 1e-6)
-                if cos < math.cos(math.radians(CFG["max_turn_deg"])):
+            if len(chain) > 1:                        # a road bends, but it has no corners
+                a, b, c = near[chain[-2]].pos, near[chain[-1]].pos, near[k].pos
+                turn = math.atan2(c[0] - b[0], c[1] - b[1]) - math.atan2(b[0] - a[0], b[1] - a[1])
+                turn = abs(math.degrees((turn + math.pi) % (2 * math.pi) - math.pi))
+                points -= 0.5 * turn / CFG["max_turn_deg"]
+                if turn > CFG["max_turn_deg"] or points <= 0:
                     continue
-                cost = dist * (2 - cos)                   # prefer straight-ish continuations
-            else:
-                cost = dist
-            if best_cost is None or cost < best_cost:
-                best, best_cost = p, cost
-        if best is None:
-            break
-        dist = math.hypot(best[0] - cur[0], best[1] - cur[1]) + 1e-6
-        direction = ((best[0] - cur[0]) / dist, (best[1] - cur[1]) / dist)
-        chain.append(best)
-        left.remove(best)
-        cur = best
-    return chain
+            best = max(best, longest(chain + [k], total + points))
+        return best
 
-
-def chain_dashes(dashes, start_x: float, hgt: int, wid: int) -> list[tuple[float, float]]:
-    """Link dashes into the middle line, starting near the car and going forward.
-
-    We try a few possible start dashes, best first (low in the image = close to the car,
-    and near last frame's line). The first one that continues into a row of at least
-    3 dashes wins - a piece of an edge line or a shoe does not, the real dashed line does.
-    If none reaches 3, we take the longest chain.
-    """
-    dashes = merge_close(dashes, CFG["merge_dist"] * wid)
-    if not dashes:
-        return []
-    # a start must be near the car (low in the image) - never a far piece of track
-    lowest = max(p[1] for p in dashes)
-    near = [p for p in dashes if p[1] >= lowest - CFG["start_band"] * hgt]
-    starts = sorted(near, key=lambda p: -(p[1] - 0.7 * abs(p[0] - start_x)))[:CFG["n_starts"]]
-    best = []
-    for s in starts:
-        c = chain_from(s, dashes, wid)
-        if len(c) >= 3:
-            return c
-        if len(c) > len(best):
-            best = c
+    best, best_score = [], -math.inf
+    for i, start in enumerate(near[:6]):
+        total, chain = longest([i], 0.0)
+        old = bool(last) and min(math.dist(start.px, p) for p in last) < 0.08 * wid
+        if len(chain) < (2 if old else 3) or total / (len(chain) - 1) < CFG["min_quality"]:
+            continue
+        # 3 good steps are enough proof; after that the row nearest to the car wins, not the longest
+        score = min(total, 3.0) - CFG["near_weight"] * math.hypot(*start.pos) + 0.5 * old
+        if crosses(edges, (wid / 2, hgt - 1), start.px):
+            score -= 1.0                              # probably the road next to ours
+        if score > best_score:
+            best, best_score = [near[k] for k in chain], score
     return best
 
 
 class LaneDetector:
-    def __init__(self) -> None:
+    def __init__(self, style: str | None = None) -> None:
+        self.style = style or CFG["track_style"]
         self.last_chain: list[tuple[int, int]] = []
         self.missing = 0
 
     def detect(self, frame: np.ndarray) -> LaneResult:
-        # Big camera images (720p / 1080p) are shrunk first: faster, and the pixel sizes in CFG fit.
+        # Big camera images (720p / 1080p) are shrunk first: faster, and the pixel sizes fit.
         scale = max(1.0, frame.shape[1] / CFG["process_width"])
         if scale > 1:
             frame = cv2.resize(frame, (CFG["process_width"], round(frame.shape[0] / scale)),
                                interpolation=cv2.INTER_AREA)
-        hgt, wid = frame.shape[:2]
-        dashes, edges = find_blobs(line_mask(frame))
-        start_x = self.last_chain[0][0] if self.last_chain else wid / 2
-        chain = chain_dashes(dashes, start_x, hgt, wid)
-        if len(chain) >= 2:
-            self.last_chain = [(int(x), int(y)) for x, y in chain]
+        dashes, edges = find_dashes(*line_mask(frame, self.style))
+        fresh = self.missing <= CFG["lost_frames"]
+        chain = find_chain(dashes, edges, self.last_chain if fresh else [])
+        if chain:
+            self.last_chain = [(int(d.px[0]), int(d.px[1])) for d in chain]
             self.missing = 0
         else:
             self.missing += 1
         ok = bool(self.last_chain) and self.missing <= CFG["lost_frames"]
+
         def full_size(pts):
             return pts if scale == 1 else [(int(x * scale), int(y * scale)) for x, y in pts]
-        return LaneResult(full_size(self.last_chain) if ok else [], full_size(edges), ok, self.missing)
+        ys, xs = np.nonzero(edges)
+        step = max(1, len(xs) // 150)
+        edge_pts = [(int(x), int(y)) for x, y in zip(xs[::step], ys[::step])]
+        return LaneResult(full_size(self.last_chain) if ok else [], full_size(edge_pts), ok, self.missing)
 
 
 def aim(pts, width: int, height: int) -> tuple[tuple[int, int], float]:
-    """The point on the middle line to drive to, and the steering for it (-1 = left .. 1 = right)."""
+    """The point on the middle line to drive to, and the steering for it (-1 = left .. 1 = right).
+
+    We walk along the line (on the floor) as far as the "lookahead" row is away on a straight road.
+    So in a bend the target stays at the same distance, no matter how many dashes we see."""
     car = (width / 2, height)                        # the car is at the bottom-center
-    target = pts[-1]
-    want = car[1] - CFG["lookahead"] * height        # the image row we want to look at
-    for p, q in zip(pts, pts[1:]):                   # walk along the line until that row
-        if q[1] <= want <= p[1] and p[1] != q[1]:
-            t = (p[1] - want) / (p[1] - q[1])        # point between two dashes (smooth)
-            target = (int(p[0] + t * (q[0] - p[0])), int(want))
+    floor = to_floor([p[0] for p in pts], [p[1] for p in pts], height, width)
+    left = float(to_floor(0, (1 - CFG["lookahead"]) * height, height, width)[1]) - math.hypot(*floor[0])
+    target = pts[0]
+    for p, q, a, b in zip(pts, pts[1:], floor, floor[1:]):
+        step = math.hypot(*(b - a))
+        if left <= 0:
             break
+        t = min(1.0, left / max(step, 1e-6))         # point between two dashes (smooth)
+        target = (int(p[0] + t * (q[0] - p[0])), int(p[1] + t * (q[1] - p[1])))
+        left -= step
+    if left > 0 and len(pts) > 1 and CFG["extend"]:  # the line ends too early: continue it a bit
+        end = floor[-1] + (floor[-1] - floor[-2]) / max(step, 1e-6) * min(left, CFG["extend"])
+        below = CFG["focal"] * width / (CFG["dash_step"] * max(end[1], 0.7))      # rows below the horizon
+        target = (int(width / 2 + end[0] * CFG["dash_step"] * below), int(CFG["horizon"] * height + below))
     angle = math.degrees(math.atan2(target[0] - car[0], car[1] - target[1]))
     return target, max(-1.0, min(1.0, CFG["gain"] * angle / CFG["max_angle_deg"]))
 

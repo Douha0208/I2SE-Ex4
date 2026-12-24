@@ -38,13 +38,20 @@ def distance_to_line(p, line) -> float:
     return best
 
 
+def extended(line, by=100):
+    """The label a bit longer at its far end: the detector may see farther than the person labelled."""
+    (x0, y0), (x1, y1) = line[-2:]
+    k = by / max(1.0, math.hypot(x1 - x0, y1 - y0))
+    return [*line, (x1 + k * (x1 - x0), y1 + k * (y1 - y0))]
+
+
 def judge(lane, truth) -> str:
     if lane.age > 0 or not lane.ok:
         return "missed" if truth else "correct"
     if not truth:
         return "WRONG"
     (target, steer), (_, true_steer) = aim(lane.center_pts, W, H), aim(truth, W, H)
-    good = distance_to_line(target, truth) <= MAX_PX and abs(steer - true_steer) * 50 <= MAX_WHEEL
+    good = distance_to_line(target, extended(truth)) <= MAX_PX and abs(steer - true_steer) * 50 <= MAX_WHEEL
     return "correct" if good else "WRONG"
 
 
