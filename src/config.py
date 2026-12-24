@@ -1,10 +1,15 @@
 """Reads config.json - the one place for every number we tune on the car or the track.
 
-    python src/config.py      # list all settings and which ones are still guesses
+    python src/config.py                              # list all settings and which are still guesses
+    python src/config.py ready                        # what must still be measured before the track
+    python src/config.py set car.throttle_start 134   # change one value and mark it "measured"
+    python src/config.py set controller.gain 1.2 chosen
 """
 from __future__ import annotations
 
 import json
+import re
+import sys
 from pathlib import Path
 
 CONFIG_FILE = Path(__file__).resolve().parent.parent / "config.json"
@@ -53,12 +58,60 @@ def load(path: Path = CONFIG_FILE) -> dict:
     return values(read_entries(path))
 
 
+# Without these the car can drive off or not move at all, so measure them before the first track test.
+NEEDED_ON_TRACK = ("car.steering_center", "car.invert_steering", "car.throttle_start", "car.throttle_full",
+                   "controller.horizon", "controller.focal")
+
+
+def not_ready(path: Path = CONFIG_FILE) -> list[str]:
+    entries = read_entries(path)
+    return [n for n in NEEDED_ON_TRACK if entries[n.split(".")[0]][n.split(".")[1]]["source"] != "measured"]
+
+
+def set_value(name: str, text: str, source: str = "measured", path: Path = CONFIG_FILE) -> None:
+    """Change one value in config.json (the layout stays). Refuses values that make no sense."""
+    section, key = name.split(".") if name.count(".") == 1 else ("", "")
+    entries = read_entries(path)
+    if key not in entries.get(section, {}):
+        raise ValueError(f"unknown setting {name!r}; write it like car.throttle_start (list: python src/config.py)")
+    if source not in SOURCES:
+        raise ValueError(f"source must be one of {SOURCES}")
+    old = entries[section][key]["value"]
+    new = text if isinstance(old, str) else json.loads(text)
+    if isinstance(old, str) != isinstance(new, str) or isinstance(old, bool) != isinstance(new, bool):
+        raise ValueError(f"{name} is now {old!r}; {text!r} is another kind of value")
+    entries[section][key]["value"] = new
+    check(values(entries))
+    before = path.read_text(encoding="utf-8")
+    start = before.index(f'"{section}": {{')
+    row = re.compile(rf'("{key}"\s*:\s*{{"value": )(.*?)(,\s*"source": ")\w+')
+    path.write_text(before[:start] + row.sub(lambda m: m[1] + json.dumps(new) + m[3] + source, before[start:], count=1),
+                    encoding="utf-8")
+    print(f"{name}: {old} -> {new} ({source})")
+
+
+def main(args: list[str]) -> None:
+    if args[:1] == ["set"] and len(args) in (3, 4):
+        set_value(*args[1:])
+    elif args == ["ready"]:
+        missing = not_ready()
+        print("READY: the car settings needed on the track are measured." if not missing
+              else "NOT READY for the track. Still to measure: " + ", ".join(missing))
+    elif args:
+        raise SystemExit(__doc__)
+    else:
+        all_entries = read_entries()
+        for section_name, group in all_entries.items():
+            print(f"\n[{section_name}]")
+            for key, entry in group.items():
+                print(f"  {key:16} {str(entry['value']):32} {entry['source']:10} {entry['note']}")
+        unsure = [f"{s}.{n}" for s, g in all_entries.items() for n, e in g.items()
+                  if e["source"] in ("estimated", "starter")]
+        print(f"\n{len(unsure)} values are NOT measured on our car/track yet: {', '.join(unsure)}")
+
+
 if __name__ == "__main__":
-    all_entries = read_entries()
-    for section_name, group in all_entries.items():
-        print(f"\n[{section_name}]")
-        for key, entry in group.items():
-            print(f"  {key:16} {str(entry['value']):32} {entry['source']:10} {entry['note']}")
-    unsure = [f"{s}.{n}" for s, g in all_entries.items() for n, e in g.items()
-              if e["source"] in ("estimated", "starter")]
-    print(f"\n{len(unsure)} values are NOT measured on our car/track yet: {', '.join(unsure)}")
+    try:
+        main(sys.argv[1:])
+    except ValueError as e:
+        raise SystemExit(f"Nothing changed: {e}")

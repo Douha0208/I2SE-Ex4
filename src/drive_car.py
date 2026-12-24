@@ -31,9 +31,10 @@ from collections import deque
 from pathlib import Path
 
 import cv2
+import numpy as np
 
 from car_link import CAR, CarLink, to_car_bytes
-from config import CONFIG_FILE
+from config import CONFIG_FILE, not_ready
 from lane import Controller, LaneDetector, draw_overlay
 from recorder import Recorder
 
@@ -58,7 +59,9 @@ class Camera:
         self.ended = False
         self._new: deque = deque(maxlen=60)     # (frame number, arrival time, image)
         self._lock = threading.Lock()
-        threading.Thread(target=self._loop, daemon=True).start()
+        self._thread = threading.Thread(target=self._loop, daemon=True)
+        if not self.is_file:                    # a file starts to play in warm_up, a live camera is always on
+            self._thread.start()
 
     def _loop(self) -> None:
         t0, n = time.monotonic(), 0
@@ -81,8 +84,10 @@ class Camera:
         return frames
 
     def warm_up(self) -> None:
-        """Live stream only: throw away old buffered frames and measure the real frame rate."""
+        """Prepare the detector; live stream: throw away old frames and measure the real frame rate."""
+        LaneDetector().detect(np.zeros((478, 848, 3), np.uint8))     # the first call is slow (0.3 s on Windows)
         if self.is_file:
+            self._thread.start()
             return
         time.sleep(0.5)
         self.take_new()
@@ -145,6 +150,8 @@ def main() -> int:
     ap.add_argument("--out-dir", default="output")
     args = ap.parse_args()
 
+    if not_ready() and not args.dry_run:
+        print("NOTE: not measured on our car yet: " + ", ".join(not_ready()) + " (see docs/WINDOWS_HARDWARE_TEST.md)")
     cam = Camera(args.source)
     run_dir = Path(args.out_dir) / time.strftime("race_%Y%m%d_%H%M%S")
     run_dir.mkdir(parents=True, exist_ok=True)

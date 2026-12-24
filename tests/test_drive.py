@@ -33,7 +33,7 @@ class DriveTest(unittest.TestCase):
         cls.frames = [sim_frame(i) for i in range(0, 80)]
 
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)    # Windows: a frozen camera keeps its file open
         self.addCleanup(tmp.cleanup)
         self.dir = Path(tmp.name)
         self.car = FakeCar()

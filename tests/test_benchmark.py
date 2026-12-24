@@ -1,0 +1,35 @@
+"""The benchmark is fair: repeatable, leaves the settings alone, and sees a bad controller."""
+import unittest
+
+import helpers  # noqa: F401
+from benchmark import TEST, TRAIN, run_one, score
+from lane import CFG
+from simulator import SIM
+
+
+class BenchmarkTest(unittest.TestCase):
+    def test_repeatable_and_leaves_no_traces(self):
+        before = dict(CFG), dict(SIM)
+        job = (TRAIN["s_loop +80 ms delay"], {"gain": 0.9}, 40, 2)
+        self.assertEqual(run_one(job), run_one(job))
+        self.assertEqual((dict(CFG), dict(SIM)), before)
+
+    def test_bad_controller_is_not_safe(self):
+        good, bad = (run_one((TRAIN["s_loop"], s, 40, 12)) for s in ({}, {"gain": 0.1}))
+        self.assertTrue(good["safe"])
+        self.assertFalse(bad["safe"])
+        self.assertGreater(score([good]), score([bad]))
+
+    def test_safe_and_free_room_come_before_distance(self):
+        def r(meters, used, safe=True):
+            return {"meters": meters, "used": used, "safe": safe}
+        self.assertGreater(score([r(5, .5), r(5, .5)]), score([r(50, .1), r(50, 1.1, False)]))
+        self.assertGreater(score([r(10, .4)]), score([r(11, .8)]))
+
+    def test_training_never_sees_the_test_track(self):
+        self.assertNotIn("test_loop", [s[0] for s in TRAIN.values()])
+        self.assertFalse(set(TRAIN) & set(TEST))
+
+
+if __name__ == "__main__":
+    unittest.main()

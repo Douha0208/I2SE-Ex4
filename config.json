@@ -22,26 +22,26 @@
     "horizon":        {"value": 0.45, "source": "estimated", "note": "row of the horizon / image height; depends on how the camera is tilted - check it on our car!"},
     "focal":          {"value": 0.47, "source": "estimated", "note": "lens: focal length / image width; 0.47 = 94 degrees wide"},
     "process_width":  {"value": 848,  "source": "chosen", "note": "bigger camera images are shrunk to this width before detection"},
-    "lookahead":      {"value": 0.40, "source": "chosen", "note": "target point, fraction of image height ahead of the car"},
+    "lookahead":      {"value": 0.36, "source": "chosen", "note": "target point, fraction of image height ahead of the car"},
     "max_angle_deg":  {"value": 55,   "source": "chosen", "note": "target this far to the side -> full steering"},
     "gain":           {"value": 1.0,  "source": "chosen", "note": "higher = sharper steering"},
     "speed_max":      {"value": 60,   "source": "chosen", "note": "speed % on a straight"},
     "speed_min":      {"value": 30,   "source": "chosen", "note": "speed % in the sharpest turn"},
-    "smooth":         {"value": 0.5,  "source": "chosen", "note": "0 = no smoothing, 0.9 = very smooth"},
+    "smooth":         {"value": 0.2,  "source": "chosen", "note": "0 = no smoothing, 0.9 = very smooth"},
     "lost_frames":    {"value": 10,   "source": "chosen", "note": "line not seen: brake at once, full stop after this many frames"},
     "lost_brake":     {"value": 0.8,  "source": "chosen", "note": "speed is multiplied by this on every frame without the line"}
   },
   "simulator": {
-    "cam_height_cm":  {"value": 5.0,   "source": "estimated", "note": "camera lens above the floor"},
-    "cam_pitch_deg":  {"value": 3.0,   "source": "estimated", "note": "camera looks down by this angle"},
-    "hfov_deg":       {"value": 110.0, "source": "estimated", "note": "camera horizontal field of view"},
+    "cam_height_cm":  {"value": 5.0,   "source": "estimated", "note": "camera lens above the floor (tilt and lens: controller.horizon, controller.focal)"},
+    "car_width_cm":   {"value": 6.0,   "source": "estimated", "note": "outside of the left wheel to outside of the right wheel"},
     "wheelbase_cm":   {"value": 10.0,  "source": "estimated", "note": "front axle to rear axle"},
     "max_steer_deg":  {"value": 30.0,  "source": "estimated", "note": "front wheel angle at full steering"},
     "max_speed_cms":  {"value": 100.0, "source": "estimated", "note": "car speed at speed 100%"},
-    "delay_frames":   {"value": 2,     "source": "estimated", "note": "camera-to-wheels delay in frames (1 frame = 40 ms)"},
-    "road_half_cm":   {"value": 15.0,  "source": "estimated", "note": "middle line to edge line; the course videos suggest about 1.4 x camera height"},
-    "line_cm":        {"value": 1.5,   "source": "estimated", "note": "width of the black lines"},
-    "dash_cm":        {"value": 6.0,   "source": "estimated", "note": "length of a dash"},
-    "gap_cm":         {"value": 6.0,   "source": "estimated", "note": "gap between dashes"}
+    "motor_s":        {"value": 0.3,   "source": "estimated", "note": "time the motor needs to reach most of a new speed"},
+    "delay_frames":   {"value": 2,     "source": "estimated", "note": "command -> seen by the camera -> next command, in frames (1 frame = 40 ms)"},
+    "road_half_cm":   {"value": 7.0,   "source": "estimated", "note": "middle line to edge line; 1.4 x camera height in the course videos"},
+    "line_cm":        {"value": 0.5,   "source": "estimated", "note": "width of the lines; 0.1 x camera height in the course videos"},
+    "dash_cm":        {"value": 1.5,   "source": "estimated", "note": "length of a dash; 0.3 x camera height in the course videos"},
+    "gap_cm":         {"value": 2.25,  "source": "estimated", "note": "gap between dashes; 0.45 x camera height in the course videos"}
   }
 }
