@@ -49,8 +49,9 @@ Students (not only CS) running a race – the system must be simple to install a
 | FR-3 | Compute Wheel % and Speed % for every frame. | Must |
 | FR-4 | Draw Wheel % and Speed % on the overlay video. | Must |
 | FR-5 | Send commands to the car over UDP at ≥ 20 Hz. | Must |
-| FR-6 | If the lane is lost, slow down and keep the last steering; stop after a timeout. | Must |
+| FR-6 | If the lane is not seen, brake from the first frame and keep the last steering; full stop after `lost_frames`. | Must |
 | FR-7 | Save original video, overlay video and CSV `time,frame,wheel,speed` at the original frame rate. | Must |
+| FR-7a | Videos and CSV match frame by frame; `check_recording.py` verifies it. | Must |
 | FR-8 | Run the same controller inside a simulation of the FPV car. | Must |
 | FR-9 | Web app (phone): start, emergency stop, live overlay, lap timer. | Must |
 | FR-10 | Count laps and lap times (manual button in web app, automatic later). | Should |
@@ -62,7 +63,7 @@ Students (not only CS) running a race – the system must be simple to install a
 |----|-------------|
 | NFR-1 | Latency: frame-in to command-out ≤ 100 ms on a regular laptop. |
 | NFR-2 | Processing ≥ 15 FPS. |
-| NFR-3 | Safety: emergency stop from keyboard and web app; car stops when the program exits or the connection drops. |
+| NFR-3 | Safety: emergency stop from keyboard and web app; a separate watchdog stops the car when frames or commands are older than 0.3 s, or the program crashes; after 1 s it does not start again without a person. If the WiFi is down only the car itself can stop (to be tested). |
 | NFR-4 | Usability: install with one `pip install -r requirements.txt`; run with one command. |
 | NFR-5 | Reliability: one full lap < 60 s without leaving the lane in ≥ 4/5 attempts. |
 | NFR-6 | Maintainability: small modules (detection / control / I/O), documented settings. |
