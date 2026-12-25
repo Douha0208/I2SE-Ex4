@@ -241,6 +241,8 @@ The course-video scores in the README (97% white, 67% dark) belong to the settin
 
 **Stuck stop (25 Dec):** twice the car left the mat and stood against its edge with the motor on (once for 25 s), because it still saw a line. `drive_car.py` now stops when the picture does not change for 1 s while the motor pushes (stuck car: change 0.3-1.6, real driving: 8 or more).
 
+**Full lock (25 Dec, afternoon):** with `full_lock_deg` 80 both runs passed the first bend and the top straight (about 7 s), then failed at the second corner: the car crossed the middle line at an angle and arrived left of it, so it steered right just before the left turn. Likely cause: the 0.57 s delay. `drive_car.py` now asks FFmpeg for a low-delay stream (`LOW_DELAY=0 ./go.sh ...` switches it off); measure `./go.sh delay` again to see if it helped.
+
 **Drives (30%):** the right straight is smooth, the first left bend and the top straight work. **Every run so far failed at a sharp left bend near the mat edge** (the second corner, and the left bend of the S): the car reaches it on the outside and turns too late. The last 4 settings above were made for this and are **not tried on the car yet**. A hand-pushed lap (`race_20261224_235936`) found the line in 98% of pictures, right in every bend.
 
 **Next:** `./go.sh drive 40 30` from the start of the right straight, 2-3 times; then a full lap, faster, 5 recorded races, phone app.

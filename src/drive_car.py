@@ -24,6 +24,7 @@ Every run is recorded in output/race_<time>/: original.mp4, overlay.mp4, control
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import threading
 import time
@@ -49,6 +50,11 @@ class Camera:
 
     def __init__(self, source: str) -> None:
         self.is_file = Path(source).exists()
+        if not self.is_file and "OPENCV_FFMPEG_CAPTURE_OPTIONS" not in os.environ:
+            # Live stream: ask FFmpeg not to keep a buffer of its own. On 25 Dec the delay from a
+            # command to the picture was 0.57 s. LOW_DELAY=0 switches this off.
+            if os.environ.get("LOW_DELAY", "1") != "0":
+                os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "fflags;nobuffer|flags;low_delay|max_delay;0"
         self.cap = cv2.VideoCapture(source)
         if not self.cap.isOpened():
             raise SystemExit(f"Cannot open the camera / video: {source}\n"
