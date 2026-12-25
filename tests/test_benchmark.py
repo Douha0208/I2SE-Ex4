@@ -20,7 +20,7 @@ class BenchmarkTest(unittest.TestCase):
         # about the benchmark, not our car: a small delay, so the result does not depend on config.json
         track, rev, change, start = TRAIN["s_loop"]
         task = (track, rev, {**change, "delay_frames": 2 - load()["simulator"]["delay_frames"]}, start)
-        good, bad = (run_one((task, s, 40, 12)) for s in ({"gain": 0.6}, {"gain": 0.1}))
+        good, bad = (run_one((task, s, 40, 12)) for s in ({"gain": 0.6}, {"gain": 0.1, "full_lock_deg": 0}))
         self.assertTrue(good["safe"])
         self.assertFalse(bad["safe"])
         self.assertGreater(score([good]), score([bad]))

@@ -63,6 +63,7 @@ CFG = {
     "jump_frames": 3,       # ... unless it stays there this many frames
     "max_target_y": 0.92,   # a target lower than this (x image height) is not a real middle line
     "mat_min_sat": 0,       # > 0: the mat must be this colorful (0..255); config.json
+    "full_lock_deg": 0,     # > 0: target this far aside (degrees) -> full lock; config.json
     "expo": 1.0,            # steering curve: >1 = softer small corrections, same full lock (config.json)
     **load()["controller"],
 }
@@ -288,8 +289,12 @@ def aim(pts, width: int, height: int) -> tuple[tuple[int, int], float]:
     angle = math.degrees(math.atan2(target[0] - car[0], car[1] - target[1]))
     x = max(-1.0, min(1.0, CFG["gain"] * angle / CFG["max_angle_deg"]))
     # expo > 1: small corrections on a straight get softer (less weaving with camera delay),
-    # big ones in a bend still reach full lock
-    return target, math.copysign(abs(x) ** CFG["expo"], x)
+    # big ones in a bend get more through full_lock_deg
+    soft = abs(x) ** CFG["expo"]
+    # full_lock_deg > 0: a sharp bend (target this many degrees aside) still gets full lock,
+    # even with a soft gain; it grows with the cube, so it hardly changes small corrections.
+    bend = min(1.0, abs(angle) / CFG["full_lock_deg"]) ** 3 if CFG["full_lock_deg"] > 0 else 0.0
+    return target, math.copysign(max(soft, bend), angle)
 
 
 class Controller:

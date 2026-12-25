@@ -48,6 +48,7 @@ def check(c: dict) -> None:
         (ctl["track_style"] in ("white", "dark"), "track_style must be white or dark"),
         (0 <= ctl["smooth"] < 1 and 0 <= ctl["lost_brake"] < 1, "smooth and lost_brake must be 0 <= x < 1"),
         (1 <= ctl.get("expo", 1) <= 3, "expo must be 1..3"),
+        (0 <= ctl.get("full_lock_deg", 0) <= 90, "full_lock_deg must be 0..90"),
     ]
     for ok, message in rules:
         if not ok:
