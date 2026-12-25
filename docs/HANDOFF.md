@@ -270,6 +270,18 @@ Predictive steering is switched off again (`predict_frames` 0) until it is tuned
 
 **Next:** `./go.sh drive 40 30` from the start of the right straight, 2-3 times; then a full lap, faster, 5 recorded races, phone app.
 
+## 6c. What went wrong so far, and what was changed (25 Dec, evening)
+
+| Problem seen on the car | Real cause | What was done |
+|---|---|---|
+| Weaving on the straight | 0.55 s delay (WiFi + motor + camera), measured with `go.sh delay` | soft small corrections (`expo` 1.5), lost-line and jump guards |
+| Too little steering in bends, mostly left | the car turns left much less than right (circles 40 cm vs 24 cm across) | left steering x 20/12 in the controller |
+| Second corner (top-left hairpin) never passed | **physically too tight**: at full left the car drives over the outer edge line (side video 25 Dec) | not a software problem; use a track with wider bends |
+| Settings that were good in the simulator were bad on the car | **the simulator car turned 4 times tighter than the real one** (wheelbase 3 cm / 30 deg = radius 5 cm) | simulator now uses the measured circles (`simulator.turn_r_left_cm` 20, `turn_r_right_cm` 12); test `CarModelTest` |
+| Predictive steering swung 0-100% | depends on numbers we can only estimate | switched off (`predict_frames` 0) |
+
+With the realistic simulator, the steering was searched again on the planned tape oval (straights 60 cm, middle-line bend radius 35 cm, lane 12 cm; `docs/tape_track_plan.svg`, track `tape_oval`). **gain 0.8, expo 1.5, lookahead 0.36** was safe in 8 of 8 cases (both directions, +3 frames delay, 15% weaker steering, 30% faster car, slow motor and a 2 cm bad start, the big oval, test_loop); the neighbours gain 0.7-0.9 and lookahead 0.36-0.39 are safe too. About 25 s per lap in the simulator. Not yet tried on the car.
+
 ## 7. Project status
 | Milestone | Branch | Status |
 |---|---|---|

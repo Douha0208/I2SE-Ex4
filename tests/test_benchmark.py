@@ -44,3 +44,20 @@ class BenchmarkTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CarModelTest(unittest.TestCase):
+    """The simulated car turns like the real one: full left and full right drive the measured circles."""
+
+    def test_turning_circles_match_the_measurement(self):
+        import math
+        import simulator
+        for wheel, key in ((0, "turn_r_left_cm"), (100, "turn_r_right_cm")):
+            car = simulator.Car(0.0, 0.0, 0.0)
+            pts = []
+            for _ in range(4000):
+                car.step(wheel, 30, 0.01)
+                pts.append((car.x, car.y))
+            xs, ys = [p[0] for p in pts[2000:]], [p[1] for p in pts[2000:]]
+            radius = (max(xs) - min(xs) + max(ys) - min(ys)) / 4
+            self.assertAlmostEqual(radius, simulator.SIM[key], delta=0.5)

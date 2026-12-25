@@ -32,7 +32,7 @@ TEST = {                                         # never used by train.py to cho
     "test_loop": ("test_loop", False, {}, 0),
     "test_loop back": ("test_loop", True, {}, 0),
     "test_loop +80 ms delay": ("test_loop", False, {"delay_frames": +2}, 0),
-    "test_loop weak steering": ("test_loop", True, {"max_steer_deg": 0.85}, 0),
+    "test_loop weak steering": ("test_loop", True, {"turn_r_left_cm": 1.15, "turn_r_right_cm": 1.15}, 0),
     "s_loop back, bad start": ("s_loop", True, {"delay_frames": +1}, 2.0),
     "oval back, slow motor": ("oval", True, {"motor_s": 1.5}, 0),
 }

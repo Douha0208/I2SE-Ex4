@@ -52,6 +52,8 @@ TRACKS = {
                (50, 40), (30, 80), (30, 140)],
     "oval": [(60, 170), (240, 170), (275, 135), (275, 65), (240, 30), (60, 30),
              (25, 65), (25, 135)],
+    # the tape test track built at home (docs/tape_track_plan.svg): straights 60 cm, bends of radius 35 cm on the middle line
+    "tape_oval": [(150, 65), (180, 65), (198, 70), (210, 82), (215, 100), (210, 118), (198, 130), (180, 135), (150, 135), (120, 135), (102, 130), (90, 118), (85, 100), (90, 82), (102, 70), (120, 65)],
     # never used for training, only to check the result (see train.py)
     "test_loop": [(274, 100), (240, 132), (200, 153), (150, 173), (88, 165), (60, 132),
                   (50, 100), (46, 64), (88, 35), (150, 37), (200, 47), (254, 64)],
@@ -171,12 +173,15 @@ class Car:
         self.x, self.y, self.theta, self.v = x, y, theta, 0.0
 
     def step(self, wheel: float, speed: float, dt: float) -> None:
-        delta = math.radians((wheel - 50) / 50 * SIM["max_steer_deg"])
+        # Measured on the real car (25 Dec): full left drives a circle of radius turn_r_left_cm,
+        # full right turn_r_right_cm. The car turns much less to the left than to the right.
+        u = (wheel - 50) / 50
+        curvature = u / (SIM["turn_r_left_cm"] if u < 0 else SIM["turn_r_right_cm"])
         target_v = speed / 100 * SIM["max_speed_cms"]
         self.v += (target_v - self.v) * min(1.0, dt / SIM["motor_s"])
         self.x += self.v * math.cos(self.theta) * dt
         self.y += self.v * math.sin(self.theta) * dt
-        self.theta += self.v / SIM["wheelbase_cm"] * math.tan(delta) * dt
+        self.theta += self.v * curvature * dt
 
 
 def draw_map(track: Track, trail, car: Car, size=(240, 170)) -> np.ndarray:
