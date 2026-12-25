@@ -30,6 +30,8 @@
     "predict_frames": {"value": 14,   "source": "measured", "note": "predictive steering: commands still in the air = the measured delay 0.55-0.57 s (25 Dec); 0 = off"},
     "predict_gain":   {"value": 1.0,  "source": "chosen", "note": "simulator with the real delay: 12/12 safe, lane used 0.28 worst (old steering 11/12, 1.01); also safe with a 40% faster car (old: 3 of 3 off)"},
     "pursuit_cm":     {"value": 12,   "source": "chosen", "note": "drive towards the point of the middle line this far from where the car WILL be; simulator: 8-16 safe, 22 too far"},
+    "turn_r_left_cm": {"value": 20,   "source": "measured", "note": "full left at 30%: circle 40 cm across (25 Dec)"},
+    "turn_r_right_cm":{"value": 12,   "source": "measured", "note": "full right at 30%: circle 24 cm across (25 Dec)"},
     "cms_at_100":     {"value": 50,   "source": "measured", "note": "car speed at 100% for the prediction: 20 cm/s at 40% (straight test, 24 Dec), taken as linear"},
     "expo":           {"value": 1.5,  "source": "chosen", "note": "steering curve: 1 = straight line, 1.5 = soft small corrections (less weaving), full lock unchanged"},
     "speed_max":      {"value": 30,   "source": "chosen", "note": "speed % on a straight"},

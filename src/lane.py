@@ -66,7 +66,7 @@ CFG = {
     "full_lock_deg": 0,     # > 0: target this far aside (degrees) -> full lock; config.json
     # predictive steering (predict_steer); predict_frames = 0 switches it off. config.json
     "predict_frames": 0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
-    "cam_height_cm": 4.0, "wheelbase_cm": 3.0, "max_steer_deg": 30.0, "fps": 25.0,
+    "cam_height_cm": 4.0, "turn_r_left_cm": 20.0, "turn_r_right_cm": 12.0, "fps": 25.0,
     "expo": 1.0,            # steering curve: >1 = softer small corrections, same full lock (config.json)
     **load()["controller"],
 }
@@ -310,10 +310,11 @@ def predict_steer(pts, width: int, height: int, sent) -> float | None:
     cm = CFG["dash_step"] * CFG["cam_height_cm"]                 # 1 floor step in cm
     floor = to_floor([p[0] for p in pts], [p[1] for p in pts], height, width) * cm
     x = z = th = 0.0
-    dt, wb, max_steer = 1 / CFG["fps"], CFG["wheelbase_cm"], math.radians(CFG["max_steer_deg"])
+    dt = 1 / CFG["fps"]
+    k_left, k_right = 1 / CFG["turn_r_left_cm"], 1 / CFG["turn_r_right_cm"]   # 1 / radius at full lock
     for wheel, speed in sent:
         v = speed / 100 * CFG["cms_at_100"]
-        th += v / wb * math.tan((wheel - 50) / 50 * max_steer) * dt
+        th += v * (wheel - 50) / 50 * (k_right if wheel > 50 else k_left) * dt
         x += v * math.sin(th) * dt
         z += v * math.cos(th) * dt
     c, s_ = math.cos(th), math.sin(th)
@@ -333,7 +334,7 @@ def predict_steer(pts, width: int, height: int, sent) -> float | None:
         target = ahead[-1]
     dist2 = target[0] ** 2 + target[1] ** 2
     curvature = 2 * target[0] / max(dist2, 1e-6)                 # circle through car and target
-    steer = math.atan(wb * curvature) / max_steer
+    steer = curvature / (k_right if curvature > 0 else k_left)  # share of full lock on that side
     return max(-1.0, min(1.0, CFG["predict_gain"] * steer))
 
 

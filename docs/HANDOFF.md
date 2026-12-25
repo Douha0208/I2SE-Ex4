@@ -254,6 +254,9 @@ The course-video scores in the README (97% white, 67% dark) belong to the settin
 3. from there, pure pursuit to the middle-line point 12 cm away (circle through car and target).
 Simulator with the real delay, 3 tracks x 4 delays: 12/12 safe, lane used 0.28 worst (old steering 11/12, 1.01). With a 40% faster car than the model: still safe on 3/3 test tracks (old: 0/3). With 30% weaker steering than the model: safe, but uses more lane (0.4-0.6). The car model numbers are estimates; the turning circle is not measured.
 
+**Turning circle (25 Dec):** full left at 30%: 40 cm across (radius 20 cm); full right: 24 cm (radius 12 cm). The prediction had assumed about 5 cm (30 degrees, 3 cm wheelbase), so it thought the car was turning much harder than it does: the first predictive run turned only to 23-30% in the first bend and left the mat. Now `predict_steer` uses the measured radii (`turn_r_left_cm`, `turn_r_right_cm`). Simulator with that weak steering: old steering 3/6 safe (off on all R20 runs), predictive 6/6, lane used 0.14 worst.
+Note: **left is the weak side** and both sharp corners are left turns. If the second corner is tighter than 20 cm at the middle line, the car cannot follow the line exactly there; it must use the outer half of the lane.
+
 **Drives (30%):** the right straight is smooth, the first left bend and the top straight work. **Every run so far failed at a sharp left bend near the mat edge** (the second corner, and the left bend of the S): the car reaches it on the outside and turns too late. The last 4 settings above were made for this and are **not tried on the car yet**. A hand-pushed lap (`race_20261224_235936`) found the line in 98% of pictures, right in every bend.
 
 **Next:** `./go.sh drive 40 30` from the start of the right straight, 2-3 times; then a full lap, faster, 5 recorded races, phone app.
