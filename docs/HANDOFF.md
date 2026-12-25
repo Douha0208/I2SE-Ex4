@@ -222,8 +222,9 @@ The course-video scores in the README (97% white, 67% dark) belong to the settin
 | `car.steering_left` / `steering_right` | 64 / 192 | **0 / 255** | manual wheel test: the wheels keep turning all the way to 0x00 and 0xFF |
 | `car.steering_center` | 128 | **110** | `straight`: 128, 126 and 122 all drifted right, 110 drove straight |
 | `car.throttle_start` / `throttle_full` | 128 / 144 | **147 / 157** | `throttle`, 6 tries: moved at 144-150 (once not at all: low battery?) |
+| `simulator.delay_frames` | 2 (guess) | **14** | `delay`: 521, 560, 568, 669, 850 ms, median 568 ms (includes the motor starting from standstill) |
 | speed | - | about 20 cm/s at 40% | `straight`: 37, 40, 42, 40, 42 cm in 2 s |
-| `controller.gain` | 1.0 | **0.6** | full steering range doubled the turn; 1.0 zigzagged 0%-100% |
+| `controller.gain` | 1.0 | **0.4** | full range doubled the turn (1.0 zigzagged 0%-100%); 0.6 on the track; 0.4 after the delay test: simulator 12/12 safe with 10-16 frames delay, lane used 0.28 (0.6: 0.78) |
 | `controller.expo` (new) | - | **1.5** | soft small corrections, full ones in bends: stopped the zigzag on the straight |
 | `controller.smooth` | 0.2 | **0.0** | removed the delay it added |
 | `controller.lookahead` | 0.27 | **0.33** | 0.36 was tried on 25 Dec: 3 of 3 runs failed already at the first bend, so back to 0.33 |

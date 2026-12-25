@@ -2,6 +2,7 @@
 import unittest
 
 import helpers  # noqa: F401
+from config import load
 from benchmark import TEST, TRAIN, run_one, score
 from lane import CFG
 from simulator import SIM
@@ -16,7 +17,10 @@ class BenchmarkTest(unittest.TestCase):
         self.assertEqual((dict(CFG), dict(SIM)), before)
 
     def test_bad_controller_is_not_safe(self):
-        good, bad = (run_one((TRAIN["s_loop"], s, 40, 12)) for s in ({}, {"gain": 0.1}))
+        # about the benchmark, not our car: a small delay, so the result does not depend on config.json
+        track, rev, change, start = TRAIN["s_loop"]
+        task = (track, rev, {**change, "delay_frames": 2 - load()["simulator"]["delay_frames"]}, start)
+        good, bad = (run_one((task, s, 40, 12)) for s in ({"gain": 0.6}, {"gain": 0.1}))
         self.assertTrue(good["safe"])
         self.assertFalse(bad["safe"])
         self.assertGreater(score([good]), score([bad]))
