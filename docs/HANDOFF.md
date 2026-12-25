@@ -264,6 +264,8 @@ Predictive steering on the car (4 runs): swung 0%-100% even on the straight; one
 **Full-left test at the second corner (25 Dec, side video):** the car started on the middle line of the top straight and drove 3 s at full left (`pulse --wheel 0`). It ran onto the **outer edge line** of the hairpin and left the lane before finishing the turn. So this corner is **not possible for our car** inside the lane, with any software: tightest left circle 40 cm across, the hairpin's outer edge only about 36 cm. Lecturer's advice for this case: ask for another track, do not change the car. Next: the practice tracks on Sunday 27 Dec.
 Predictive steering is switched off again (`predict_frames` 0) until it is tuned; it swung 0%-100% on the car. The steering that worked best on the straight and the first bend is back.
 
+**Reverse direction (25 Dec):** the first bend (now right) worked; the next left bend (lower S) failed with the wheel only at 20-30%. No trim knob on the car. Now left steering is multiplied by turn_r_left / turn_r_right (1.67), so a left bend gets the same real turn as a right one; on the hand lap the left bends now reach full left (0-11%), right bends 82-89%.
+
 **Drives (30%):** the right straight is smooth, the first left bend and the top straight work. **Every run so far failed at a sharp left bend near the mat edge** (the second corner, and the left bend of the S): the car reaches it on the outside and turns too late. The last 4 settings above were made for this and are **not tried on the car yet**. A hand-pushed lap (`race_20261224_235936`) found the line in 98% of pictures, right in every bend.
 
 **Next:** `./go.sh drive 40 30` from the start of the right straight, 2-3 times; then a full lap, faster, 5 recorded races, phone app.

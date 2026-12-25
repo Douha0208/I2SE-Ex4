@@ -397,6 +397,10 @@ class Controller:
             p = predict_steer(lane.center_pts, width, height, self.sent[-CFG["predict_frames"]:])
             if p is not None:
                 steer = p
+        if steer < 0 and CFG["predict_frames"] <= 0:
+            # The car turns left much less than right for the same command (circles 40 cm vs 24 cm,
+            # measured 25 Dec). Give left turns more, so the same bend gets the same real turn.
+            steer = max(-1.0, steer * CFG["turn_r_left_cm"] / CFG["turn_r_right_cm"])
         wheel = 50 + 50 * steer
         speed = CFG["speed_max"] - (CFG["speed_max"] - CFG["speed_min"]) * abs(steer)
         k = CFG["smooth"]
