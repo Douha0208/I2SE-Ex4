@@ -28,8 +28,8 @@
     "mat_min_sat":    {"value": 60,   "source": "measured", "note": "pink mat: color saturation about 120, grey carpet about 24; 0 = off (white track)"},
     "full_lock_deg":  {"value": 80,   "source": "chosen", "note": "target 80 degrees aside -> full lock; gain 0.4 alone reached only wheel 30% in the first bend (25 Dec). Simulator, real delay: 80 12/12 safe, 70 9/12, 60 6/12"},
     "expo":           {"value": 1.5,  "source": "chosen", "note": "steering curve: 1 = straight line, 1.5 = soft small corrections (less weaving), full lock unchanged"},
-    "speed_max":      {"value": 30,   "source": "chosen", "note": "speed % on a straight"},
-    "speed_min":      {"value": 20,   "source": "chosen", "note": "speed % in the sharpest turn"},
+    "speed_max":      {"value": 20,   "source": "chosen", "note": "speed % on a straight"},
+    "speed_min":      {"value": 10,   "source": "chosen", "note": "speed % in the sharpest turn"},
     "smooth":         {"value": 0.0,  "source": "chosen", "note": "0 = no smoothing, 0.9 = very smooth"},
     "lost_frames":    {"value": 10,   "source": "chosen", "note": "line not seen: brake at once, full stop after this many frames"},
     "lost_brake":     {"value": 0.8,  "source": "chosen", "note": "speed is multiplied by this on every frame without the line"}

@@ -243,6 +243,9 @@ The course-video scores in the README (97% white, 67% dark) belong to the settin
 
 **Full lock (25 Dec, afternoon):** with `full_lock_deg` 80 both runs passed the first bend and the top straight (about 7 s), then failed at the second corner: the car crossed the middle line at an angle and arrived left of it, so it steered right just before the left turn. Likely cause: the 0.57 s delay. `drive_car.py` now asks FFmpeg for a low-delay stream (`LOW_DELAY=0 ./go.sh ...` switches it off); measure `./go.sh delay` again to see if it helped.
 
+**Delay again with the low-delay stream:** 1397/-/760/759/560 ms (median 760) and 521/758/569/549/526 ms (median 549): no real change. The delay is probably mostly the motor starting from standstill and the WiFi, not the decoder.
+**Slower:** `speed_max` 30 -> 20 and `speed_min` 20 -> 10 (throttle 149 / 148; 30% was 150). Less distance driven during the delay. If the car does not move or stops in bends, the stuck check stops it: go back to 30 / 20.
+
 **Drives (30%):** the right straight is smooth, the first left bend and the top straight work. **Every run so far failed at a sharp left bend near the mat edge** (the second corner, and the left bend of the S): the car reaches it on the outside and turns too late. The last 4 settings above were made for this and are **not tried on the car yet**. A hand-pushed lap (`race_20261224_235936`) found the line in 98% of pictures, right in every bend.
 
 **Next:** `./go.sh drive 40 30` from the start of the right straight, 2-3 times; then a full lap, faster, 5 recorded races, phone app.
