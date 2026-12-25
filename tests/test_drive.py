@@ -149,3 +149,24 @@ class RecorderTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StuckTest(unittest.TestCase):
+    """25 Dec: the car stood against the mat edge with the motor on for 25 s."""
+
+    def test_same_picture_while_driving_is_stuck(self):
+        frame = sim_frame(0)
+        mem = {}
+        hits = [drive_car.stuck(mem, i / FPS, frame, 25) for i in range(int(2 * FPS))]
+        self.assertFalse(any(hits[:int(1.4 * FPS)]))           # not too early
+        self.assertTrue(hits[-1])
+
+    def test_moving_picture_is_not_stuck(self):
+        mem = {}
+        hits = [drive_car.stuck(mem, i / FPS, sim_frame(i), 25) for i in range(80)]
+        self.assertFalse(any(hits))
+
+    def test_standing_still_on_purpose_is_not_stuck(self):
+        frame = sim_frame(0)
+        mem = {}
+        self.assertFalse(any(drive_car.stuck(mem, i / FPS, frame, 0) for i in range(int(3 * FPS))))

@@ -109,6 +109,27 @@ class Camera:
             self.fps = real
 
 
+STUCK_DIFF = 2.0      # mean grey change (0..255) in STUCK_S seconds; real driving gave 8 or more, a stuck car 0.3-1.6
+STUCK_S = 1.0
+
+
+def stuck(mem: dict, t: float, frame, speed: float) -> bool:
+    """True when the motor has been pushing for STUCK_S + 0.5 s but the picture stays the same.
+    On 25 Dec the car stood against the mat edge with the motor on for 25 s."""
+    if speed <= 0:
+        mem.clear()
+        return False
+    g = cv2.resize(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (64, 36), interpolation=cv2.INTER_AREA).astype(np.int16)
+    mem.setdefault("since", t)
+    pics = mem.setdefault("pics", [])
+    pics.append((t, g))
+    while len(pics) > 1 and t - pics[1][0] >= STUCK_S:           # keep the newest picture that is old enough
+        pics.pop(0)
+    if t - mem["since"] < STUCK_S + 0.5 or t - pics[0][0] < STUCK_S:
+        return False
+    return float(np.mean(np.abs(g - pics[0][1]))) < STUCK_DIFF
+
+
 def drive(cam: Camera, link: CarLink, rec: Recorder, seconds: float, speed_cap: float,
           invert: bool, show: bool, style: str | None = None, view=None, stop=None) -> str:
     """The control loop. Returns why it ended.
@@ -116,6 +137,7 @@ def drive(cam: Camera, link: CarLink, rec: Recorder, seconds: float, speed_cap: 
     stop() is asked all the time and returns a reason to stop, or an empty string."""
     det, ctrl = LaneDetector(style), Controller()
     last = None                                                  # (lane, wheel, speed) in force
+    thumbs = {}                                                  # for stuck(): pictures while driving
     t_start = time.monotonic()
     while time.monotonic() - t_start < seconds:
         if link.tripped():
@@ -133,6 +155,9 @@ def drive(cam: Camera, link: CarLink, rec: Recorder, seconds: float, speed_cap: 
         h, w = frame.shape[:2]
         wheel, speed = ctrl.update(lane, w, h)
         speed = round(min(speed, speed_cap))
+        if stuck(thumbs, t_frame, frame, speed):
+            link.set(*to_car_bytes(50, 0, invert))
+            return "STOPPED: the picture does not change while driving (car stuck?)"
         link.set(*to_car_bytes(wheel, speed, invert), frame_age=time.monotonic() - t_frame)
 
         for s_id, s_t, s_frame in skipped:
