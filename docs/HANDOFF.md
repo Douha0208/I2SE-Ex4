@@ -246,6 +246,8 @@ The course-video scores in the README (97% white, 67% dark) belong to the settin
 **Delay again with the low-delay stream:** 1397/-/760/759/560 ms (median 760) and 521/758/569/549/526 ms (median 549): no real change. The delay is probably mostly the motor starting from standstill and the WiFi, not the decoder.
 **Slower:** `speed_max` 30 -> 20 and `speed_min` 20 -> 10 (throttle 149 / 148; 30% was 150). Less distance driven during the delay. If the car does not move or stops in bends, the stuck check stops it: go back to 30 / 20.
 
+**Slow test result:** at 20% the car took as long to reach the first bend as at 30% (throttle 149 vs 150 is no real difference), so back to 30 / 20. 1 of 4 runs made the first bend and the top straight; at the second corner it drove off the mat and then **8 s beside the mat**, following a line it saw on the mat. New safety stop in `drive_car.py`: on a pink mat, if the floor right in front of the car is mostly not pink for 1 s, stop (on the mat 0.73-1.0 pink, beside it ~0.5). Checked on the recordings: stops 0.4 s after leaving, never in good runs or the hand lap.
+
 **Drives (30%):** the right straight is smooth, the first left bend and the top straight work. **Every run so far failed at a sharp left bend near the mat edge** (the second corner, and the left bend of the S): the car reaches it on the outside and turns too late. The last 4 settings above were made for this and are **not tried on the car yet**. A hand-pushed lap (`race_20261224_235936`) found the line in 98% of pictures, right in every bend.
 
 **Next:** `./go.sh drive 40 30` from the start of the right straight, 2-3 times; then a full lap, faster, 5 recorded races, phone app.

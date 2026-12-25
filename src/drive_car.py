@@ -136,6 +136,26 @@ def stuck(mem: dict, t: float, frame, speed: float) -> bool:
     return float(np.mean(np.abs(g - pics[0][1]))) < STUCK_DIFF
 
 
+def off_mat(mem: dict, frame, speed: float) -> bool:
+    """Colored mat only (controller.mat_min_sat > 0): True when, over the last second of driving, the
+    floor right in front of the car was mostly not mat color. On 25 Dec the car drove 8 s beside the mat,
+    still following a line it saw on the mat. Pink right in front: on the mat 0.73..1.0, beside it about 0.5."""
+    if CFG["mat_min_sat"] <= 0 or speed <= 0:
+        mem.pop("seen", None)
+        return False
+    h, w = frame.shape[:2]
+    sat = cv2.cvtColor(frame[int(h * 0.88):, int(w * 0.3):int(w * 0.7)], cv2.COLOR_BGR2HSV)[..., 1]
+    pink = float(np.mean(sat > CFG["mat_min_sat"]))
+    mem["armed"] = mem.get("armed", False) or pink > 0.9         # only after we stood on a colored mat
+    seen = mem.setdefault("seen", deque(maxlen=OFF_MAT_FRAMES))
+    seen.append(pink)
+    return mem["armed"] and len(seen) == OFF_MAT_FRAMES and sum(seen) / OFF_MAT_FRAMES < OFF_MAT_PINK
+
+
+OFF_MAT_FRAMES = 25   # about 1 s
+OFF_MAT_PINK = 0.7    # share of mat color in front of the car, averaged
+
+
 def drive(cam: Camera, link: CarLink, rec: Recorder, seconds: float, speed_cap: float,
           invert: bool, show: bool, style: str | None = None, view=None, stop=None) -> str:
     """The control loop. Returns why it ended.
@@ -144,6 +164,7 @@ def drive(cam: Camera, link: CarLink, rec: Recorder, seconds: float, speed_cap: 
     det, ctrl = LaneDetector(style), Controller()
     last = None                                                  # (lane, wheel, speed) in force
     thumbs = {}                                                  # for stuck(): pictures while driving
+    beside = {}                                                  # for off_mat()
     t_start = time.monotonic()
     while time.monotonic() - t_start < seconds:
         if link.tripped():
@@ -161,8 +182,11 @@ def drive(cam: Camera, link: CarLink, rec: Recorder, seconds: float, speed_cap: 
         h, w = frame.shape[:2]
         wheel, speed = ctrl.update(lane, w, h)
         speed = round(min(speed, speed_cap))
+        if off_mat(beside, frame, speed):
+            link.set(*to_car_bytes(50, 0, invert), frame_age=0.0)
+            return "STOPPED: the car is not on the mat any more"
         if stuck(thumbs, t_frame, frame, speed):
-            link.set(*to_car_bytes(50, 0, invert))
+            link.set(*to_car_bytes(50, 0, invert), frame_age=0.0)
             return "STOPPED: the picture does not change while driving (car stuck?)"
         link.set(*to_car_bytes(wheel, speed, invert), frame_age=time.monotonic() - t_frame)
 

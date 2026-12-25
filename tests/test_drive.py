@@ -170,3 +170,37 @@ class StuckTest(unittest.TestCase):
         frame = sim_frame(0)
         mem = {}
         self.assertFalse(any(drive_car.stuck(mem, i / FPS, frame, 0) for i in range(int(3 * FPS))))
+
+
+class OffMatTest(unittest.TestCase):
+    """25 Dec: the car drove 8 s beside the pink mat, following a line it saw on the mat."""
+
+    def setUp(self):
+        patch = mock.patch.dict(drive_car.CFG, {"mat_min_sat": 60})
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def picture(self, pink_share):
+        img = np.full((360, 640, 3), (150, 150, 150), np.uint8)              # grey floor
+        img[:, :int(640 * (0.3 + 0.4 * pink_share))] = (180, 100, 230)     # pink mat on the left
+        return img
+
+    def test_on_the_mat_drives_on(self):
+        mem = {}
+        self.assertFalse(any(drive_car.off_mat(mem, self.picture(1.0), 20) for _ in range(60)))
+
+    def test_beside_the_mat_stops_after_a_second(self):
+        mem = {}
+        drive_car.off_mat(mem, self.picture(1.0), 20)                      # it started on the mat
+        hits = [drive_car.off_mat(mem, self.picture(0.4), 20) for _ in range(30)]
+        self.assertFalse(any(hits[:20]))                                  # not at once
+        self.assertTrue(hits[-1])
+
+    def test_white_track_is_not_checked(self):
+        mem = {}
+        with mock.patch.dict(drive_car.CFG, {"mat_min_sat": 0}):
+            self.assertFalse(any(drive_car.off_mat(mem, self.picture(0.0), 20) for _ in range(60)))
+
+    def test_grey_or_white_mat_never_arms_it(self):
+        mem = {}
+        self.assertFalse(any(drive_car.off_mat(mem, self.picture(0.0), 20) for _ in range(60)))
