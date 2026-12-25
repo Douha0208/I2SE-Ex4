@@ -109,3 +109,22 @@ class SimulatorTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PredictTest(unittest.TestCase):
+    """Predictive steering: steer for where the car will be when the command acts."""
+
+    def line(self, bend):
+        # a middle line straight ahead that bends to one side further away (image pixels)
+        return [(424 + bend * i * i, 470 - 30 * i) for i in range(8)]
+
+    def test_turns_towards_a_bend(self):
+        from lane import predict_steer
+        self.assertGreater(predict_steer(self.line(+3), 848, 478, []), 0.05)
+        self.assertLess(predict_steer(self.line(-3), 848, 478, []), -0.05)
+
+    def test_already_turning_means_less_steering(self):
+        from lane import predict_steer
+        idle = predict_steer(self.line(+3), 848, 478, [(50, 30)] * 14)
+        turning = predict_steer(self.line(+3), 848, 478, [(90, 30)] * 14)
+        self.assertLess(turning, idle)

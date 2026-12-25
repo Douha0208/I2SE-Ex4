@@ -64,6 +64,9 @@ CFG = {
     "max_target_y": 0.92,   # a target lower than this (x image height) is not a real middle line
     "mat_min_sat": 0,       # > 0: the mat must be this colorful (0..255); config.json
     "full_lock_deg": 0,     # > 0: target this far aside (degrees) -> full lock; config.json
+    # predictive steering (predict_steer); predict_frames = 0 switches it off. config.json
+    "predict_frames": 0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
+    "cam_height_cm": 4.0, "wheelbase_cm": 3.0, "max_steer_deg": 30.0, "fps": 25.0,
     "expo": 1.0,            # steering curve: >1 = softer small corrections, same full lock (config.json)
     **load()["controller"],
 }
@@ -297,6 +300,43 @@ def aim(pts, width: int, height: int) -> tuple[tuple[int, int], float]:
     return target, math.copysign(max(soft, bend), angle)
 
 
+def predict_steer(pts, width: int, height: int, sent) -> float | None:
+    """Steering (-1..1) that knows about the delay. 'sent' = the last commands (wheel, speed), one per
+    frame, oldest first; they are still "in the air" and will move the car before a new one counts.
+    1. Put the dashes on the floor (cm, X right, Z forward).
+    2. Drive the car forward with the commands in the air: where will it be when this command acts?
+    3. From there: pure pursuit to the point of the middle line that is 'pursuit_cm' away.
+    None = not enough line ahead of the predicted car."""
+    cm = CFG["dash_step"] * CFG["cam_height_cm"]                 # 1 floor step in cm
+    floor = to_floor([p[0] for p in pts], [p[1] for p in pts], height, width) * cm
+    x = z = th = 0.0
+    dt, wb, max_steer = 1 / CFG["fps"], CFG["wheelbase_cm"], math.radians(CFG["max_steer_deg"])
+    for wheel, speed in sent:
+        v = speed / 100 * CFG["cms_at_100"]
+        th += v / wb * math.tan((wheel - 50) / 50 * max_steer) * dt
+        x += v * math.sin(th) * dt
+        z += v * math.cos(th) * dt
+    c, s_ = math.cos(th), math.sin(th)
+    rel = [((px - x) * c - (pz - z) * s_, (px - x) * s_ + (pz - z) * c) for px, pz in floor]
+    look = CFG["pursuit_cm"]
+    target = None
+    for a, b in zip(rel, rel[1:]):                               # first crossing of the 'look' circle
+        da, db = math.hypot(*a), math.hypot(*b)
+        if b[1] > 0 and da <= look <= db:
+            t = (look - da) / max(db - da, 1e-6)
+            target = (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
+            break
+    if target is None:                                           # line shorter than 'look': its far end
+        ahead = [p for p in rel if p[1] > 0.3 * look]
+        if not ahead:
+            return None
+        target = ahead[-1]
+    dist2 = target[0] ** 2 + target[1] ** 2
+    curvature = 2 * target[0] / max(dist2, 1e-6)                 # circle through car and target
+    steer = math.atan(wb * curvature) / max_steer
+    return max(-1.0, min(1.0, CFG["predict_gain"] * steer))
+
+
 class Controller:
     def __init__(self) -> None:
         self.wheel = 50.0
@@ -306,8 +346,14 @@ class Controller:
         self.last_x: float | None = None             # last accepted target, x / image width
         self.jumps = 0
         self.bad = 0                                 # frames in a row with a target at the very bottom
+        self.sent: list = []                         # last commands (wheel, speed), for predict_steer
 
     def update(self, lane: LaneResult, width: int, height: int) -> tuple[int, int]:
+        wheel, speed = self._update(lane, width, height)
+        self.sent = (self.sent + [(wheel, speed)])[-max(CFG["predict_frames"], 1):]
+        return wheel, speed
+
+    def _update(self, lane: LaneResult, width: int, height: int) -> tuple[int, int]:
         if self.gave_up or lane.age > 0 or not lane.ok:
             # We do not see the line NOW, so the last line is old news: brake from the first
             # missing frame and ease the wheel back to straight (holding a hard turn drove the
@@ -342,6 +388,10 @@ class Controller:
             self.target = None
             return round(self.wheel), round(self.speed)
         self.jumps, self.last_x, self.target = 0, x, target
+        if CFG["predict_frames"] > 0:                # steer for where the car WILL be (camera delay)
+            p = predict_steer(lane.center_pts, width, height, self.sent[-CFG["predict_frames"]:])
+            if p is not None:
+                steer = p
         wheel = 50 + 50 * steer
         speed = CFG["speed_max"] - (CFG["speed_max"] - CFG["speed_min"]) * abs(steer)
         k = CFG["smooth"]

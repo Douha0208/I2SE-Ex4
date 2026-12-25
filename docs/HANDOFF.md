@@ -248,6 +248,12 @@ The course-video scores in the README (97% white, 67% dark) belong to the settin
 
 **Slow test result:** at 20% the car took as long to reach the first bend as at 30% (throttle 149 vs 150 is no real difference), so back to 30 / 20. 1 of 4 runs made the first bend and the top straight; at the second corner it drove off the mat and then **8 s beside the mat**, following a line it saw on the mat. New safety stop in `drive_car.py`: on a pink mat, if the floor right in front of the car is mostly not pink for 1 s, stop (on the mat 0.73-1.0 pink, beside it ~0.5). Checked on the recordings: stops 0.4 s after leaving, never in good runs or the hand lap.
 
+**Predictive steering (25 Dec, evening)** - `predict_steer()` in `lane.py`, on when `controller.predict_frames` > 0:
+1. the dashes are put on the floor in cm;
+2. the commands sent in the last 14 frames (the measured 0.56 s delay) are still "in the air": a small car model (wheelbase, steering angle, speed) drives them forward to find where the car WILL be when the new command acts;
+3. from there, pure pursuit to the middle-line point 12 cm away (circle through car and target).
+Simulator with the real delay, 3 tracks x 4 delays: 12/12 safe, lane used 0.28 worst (old steering 11/12, 1.01). With a 40% faster car than the model: still safe on 3/3 test tracks (old: 0/3). With 30% weaker steering than the model: safe, but uses more lane (0.4-0.6). The car model numbers are estimates; the turning circle is not measured.
+
 **Drives (30%):** the right straight is smooth, the first left bend and the top straight work. **Every run so far failed at a sharp left bend near the mat edge** (the second corner, and the left bend of the S): the car reaches it on the outside and turns too late. The last 4 settings above were made for this and are **not tried on the car yet**. A hand-pushed lap (`race_20261224_235936`) found the line in 98% of pictures, right in every bend.
 
 **Next:** `./go.sh drive 40 30` from the start of the right straight, 2-3 times; then a full lap, faster, 5 recorded races, phone app.
