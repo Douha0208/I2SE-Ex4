@@ -282,6 +282,8 @@ Predictive steering is switched off again (`predict_frames` 0) until it is tuned
 
 With the realistic simulator, the steering was searched again on the planned tape oval (straights 60 cm, middle-line bend radius 35 cm, lane 12 cm; `docs/tape_track_plan.svg`, track `tape_oval`). **gain 0.8, expo 1.5, lookahead 0.36** was safe in 8 of 8 cases (both directions, +3 frames delay, 15% weaker steering, 30% faster car, slow motor and a 2 cm bad start, the big oval, test_loop); the neighbours gain 0.7-0.9 and lookahead 0.36-0.39 are safe too. About 25 s per lap in the simulator. Not yet tried on the car.
 
+**Bend exit (25 Dec, 22:00 runs):** with gain 0.8 / lookahead 0.36 both directions passed the first bend, then over-turned after it: the full-lock commands still in the air (0.55 s) kept turning the car, it faced across the track and swung 0-100%. The simulator showed the same only once its speed was made like the real car (no slow-down in bends: 20% and 30% give the same real speed, so `speed_min` is now 30). Fix: **turn-ahead** (`yaw_frames` 14, `yaw_gain` 0.5): the controller adds up how far the commands in the air will still turn the car (measured circles) and aims as if that turn already happened, so the wheel straightens before the overshoot. Realistic simulator at real speed: 6 of 6 safe (was 2 of 6); yaw_gain 0.5-0.7 all safe. Test `TurnAheadTest`. Not yet tried on the car.
+
 ## 7. Project status
 | Milestone | Branch | Status |
 |---|---|---|

@@ -128,3 +128,26 @@ class PredictTest(unittest.TestCase):
         idle = predict_steer(self.line(+3), 848, 478, [(50, 30)] * 14)
         turning = predict_steer(self.line(+3), 848, 478, [(90, 30)] * 14)
         self.assertLess(turning, idle)
+
+
+class TurnAheadTest(unittest.TestCase):
+    """After a hard left turn, the commands still in the air will turn the car further left:
+    the controller must already steer less left (or right) than the picture alone says."""
+
+    def test_coming_turn_reduces_steering(self):
+        from lane import CFG, Controller
+        keep = dict(CFG)
+        try:
+            CFG.update(yaw_frames=14, yaw_gain=0.5, predict_frames=0)
+            c = Controller()
+            self.assertEqual(c.coming_yaw(), 0.0)
+            c.sent = [(0, 30)] * 14                     # 14 frames of full left
+            self.assertLess(c.coming_yaw(), -5)        # it will still turn left by some degrees
+            pts = [(640, 700), (600, 500), (560, 400)]  # line a little to the left
+            _, plain = __import__("lane").aim(pts, 1280, 720)
+            _, ahead = __import__("lane").aim(pts, 1280, 720, c.coming_yaw())
+            self.assertLess(plain, 0)
+            self.assertGreater(ahead, plain)            # less left
+        finally:
+            CFG.clear()
+            CFG.update(keep)

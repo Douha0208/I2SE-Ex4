@@ -65,7 +65,7 @@ CFG = {
     "mat_min_sat": 0,       # > 0: the mat must be this colorful (0..255); config.json
     "full_lock_deg": 0,     # > 0: target this far aside (degrees) -> full lock; config.json
     # predictive steering (predict_steer); predict_frames = 0 switches it off. config.json
-    "predict_frames": 0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
+    "predict_frames": 0, "yaw_frames": 0, "yaw_gain": 1.0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
     "step_cm": 0.0, "cam_height_cm": 4.0, "turn_r_left_cm": 20.0, "turn_r_right_cm": 12.0, "fps": 25.0,
     "expo": 1.0,            # steering curve: >1 = softer small corrections, same full lock (config.json)
     **load()["controller"],
@@ -269,7 +269,7 @@ class LaneDetector:
         return LaneResult(full_size(self.last_chain) if ok else [], full_size(edge_pts), ok, self.missing)
 
 
-def aim(pts, width: int, height: int) -> tuple[tuple[int, int], float]:
+def aim(pts, width: int, height: int, yaw_deg: float = 0.0) -> tuple[tuple[int, int], float]:
     """The point on the middle line to drive to, and the steering for it (-1 = left .. 1 = right).
 
     We walk along the line (on the floor) as far as the "lookahead" row is away on a straight road.
@@ -289,7 +289,9 @@ def aim(pts, width: int, height: int) -> tuple[tuple[int, int], float]:
         end = floor[-1] + (floor[-1] - floor[-2]) / max(step, 1e-6) * min(left, CFG["extend"])
         below = CFG["focal"] * width / (CFG["dash_step"] * max(end[1], 0.7))      # rows below the horizon
         target = (int(width / 2 + end[0] * CFG["dash_step"] * below), int(CFG["horizon"] * height + below))
-    angle = math.degrees(math.atan2(target[0] - car[0], car[1] - target[1]))
+    # yaw_deg: how far the car will still turn from the commands in the air (camera delay).
+    # Seen from where the car will point, the target is that much less to the side.
+    angle = math.degrees(math.atan2(target[0] - car[0], car[1] - target[1])) - yaw_deg
     x = max(-1.0, min(1.0, CFG["gain"] * angle / CFG["max_angle_deg"]))
     # expo > 1: small corrections on a straight get softer (less weaving with camera delay),
     # big ones in a bend get more through full_lock_deg
@@ -353,10 +355,23 @@ class Controller:
         """frames = camera frames since the last call (more than 1 when frames were skipped):
         the last command was in force during the skipped ones, predict_steer must know that."""
         if self.sent and frames > 1:
-            self.sent += [self.sent[-1]] * min(frames - 1, CFG["predict_frames"])
+            self.sent += [self.sent[-1]] * min(frames - 1, self._keep())
         wheel, speed = self._update(lane, width, height)
-        self.sent = (self.sent + [(wheel, speed)])[-max(CFG["predict_frames"], 1):]
+        self.sent = (self.sent + [(wheel, speed)])[-self._keep():]
         return wheel, speed
+
+    @staticmethod
+    def _keep() -> int:
+        return max(CFG["predict_frames"], CFG["yaw_frames"], 1)
+
+    def coming_yaw(self) -> float:
+        """Degrees the car will still turn (right = +) from the last yaw_frames commands, which are
+        still on their way (measured delay 0.55 s). Uses the measured turning circles."""
+        dt, yaw = 1 / CFG["fps"], 0.0
+        for wheel, speed in self.sent[-CFG["yaw_frames"]:] if CFG["yaw_frames"] > 0 else []:
+            u = (wheel - 50) / 50
+            yaw += speed / 100 * CFG["cms_at_100"] * u / (CFG["turn_r_left_cm"] if u < 0 else CFG["turn_r_right_cm"]) * dt
+        return math.degrees(yaw) * CFG["yaw_gain"]
 
     def _update(self, lane: LaneResult, width: int, height: int) -> tuple[int, int]:
         if self.gave_up or lane.age > 0 or not lane.ok:
@@ -371,7 +386,7 @@ class Controller:
             self.target = None
             return round(self.wheel), round(self.speed)
 
-        target, steer = aim(lane.center_pts, width, height)
+        target, steer = aim(lane.center_pts, width, height, self.coming_yaw())
         if target[1] > CFG["max_target_y"] * height:
             # The "line" lies along the bottom of the picture: we are on (or past) an edge line,
             # not following the middle line. Treat as not seen; for too long -> stop for good.
