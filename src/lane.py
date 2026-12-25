@@ -349,7 +349,11 @@ class Controller:
         self.bad = 0                                 # frames in a row with a target at the very bottom
         self.sent: list = []                         # last commands (wheel, speed), for predict_steer
 
-    def update(self, lane: LaneResult, width: int, height: int) -> tuple[int, int]:
+    def update(self, lane: LaneResult, width: int, height: int, frames: int = 1) -> tuple[int, int]:
+        """frames = camera frames since the last call (more than 1 when frames were skipped):
+        the last command was in force during the skipped ones, predict_steer must know that."""
+        if self.sent and frames > 1:
+            self.sent += [self.sent[-1]] * min(frames - 1, CFG["predict_frames"])
         wheel, speed = self._update(lane, width, height)
         self.sent = (self.sent + [(wheel, speed)])[-max(CFG["predict_frames"], 1):]
         return wheel, speed

@@ -180,7 +180,7 @@ def drive(cam: Camera, link: CarLink, rec: Recorder, seconds: float, speed_cap: 
         *skipped, (fid, t_frame, frame) = new
         lane = det.detect(frame)
         h, w = frame.shape[:2]
-        wheel, speed = ctrl.update(lane, w, h)
+        wheel, speed = ctrl.update(lane, w, h, frames=len(skipped) + 1)
         speed = round(min(speed, speed_cap))
         if off_mat(beside, frame, speed):
             link.set(*to_car_bytes(50, 0, invert), frame_age=0.0)
