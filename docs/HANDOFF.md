@@ -226,8 +226,8 @@ The course-video scores in the README (97% white, 67% dark) belong to the settin
 | `controller.gain` | 1.0 | **0.6** | full steering range doubled the turn; 1.0 zigzagged 0%-100% |
 | `controller.expo` (new) | - | **1.5** | soft small corrections, full ones in bends: stopped the zigzag on the straight |
 | `controller.smooth` | 0.2 | **0.0** | removed the delay it added |
-| `controller.lookahead` | 0.27 | **0.36** | the car turned too late into the sharp left bends |
-| `controller.max_angle_deg` | 55 | **45** | stronger turns in bends |
+| `controller.lookahead` | 0.27 | **0.33** | 0.36 was tried on 25 Dec: 3 of 3 runs failed already at the first bend, so back to 0.33 |
+| `controller.max_angle_deg` | 55 | **55** | 45 (stronger turns) was tried with lookahead 0.36 on 25 Dec and made it worse |
 | `controller.speed_max` / `speed_min` | 60 / 30 | **30 / 20** | slower in sharp bends |
 | `controller.mat_min_sat` (new) | - | **60** | pink mat colour ~120, grey carpet ~24: the carpet is not mat |
 
