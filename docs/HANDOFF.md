@@ -284,6 +284,8 @@ With the realistic simulator, the steering was searched again on the planned tap
 
 **Bend exit (25 Dec, 22:00 runs):** with gain 0.8 / lookahead 0.36 both directions passed the first bend, then over-turned after it: the full-lock commands still in the air (0.55 s) kept turning the car, it faced across the track and swung 0-100%. The simulator showed the same only once its speed was made like the real car (no slow-down in bends: 20% and 30% give the same real speed, so `speed_min` is now 30). Fix: **turn-ahead** (`yaw_frames` 14, `yaw_gain` 0.5): the controller adds up how far the commands in the air will still turn the car (measured circles) and aims as if that turn already happened, so the wheel straightens before the overshoot. Realistic simulator at real speed: 6 of 6 safe (was 2 of 6); yaw_gain 0.5-0.7 all safe. Test `TurnAheadTest`. Not yet tried on the car.
 
+**Speed for bends (25 Dec, night):** the controller now looks at how much the dashed line turns ahead (`line_bend`) and slows to `speed_min` 15 before a bend it sees (`bend_slow_deg` 35), at once; after the bend, and at the start, it speeds up only `accel_pct_s` 20 % per second up to `speed_max` 50. Realistic simulator at real speed: 6 of 6 safe, worst use of the lane 0.32 (was 0.71), about 31 s per lap of the tape oval. If the car stops in a bend (too little power at 15 %), set `speed_min` 20. Test `BendSpeedTest`. Not yet tried on the car.
+
 ## 7. Project status
 | Milestone | Branch | Status |
 |---|---|---|

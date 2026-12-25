@@ -21,7 +21,7 @@ def sim_frame(index=0):
 class LostLineTest(unittest.TestCase):
     def setUp(self):
         self.ctrl = Controller()
-        for _ in range(20):
+        for _ in range(80):
             self.wheel, self.speed = self.ctrl.update(LaneResult(LINE, [], True, 0), 848, 478)
 
     def test_brakes_from_the_first_frame_without_the_line(self):
@@ -48,7 +48,7 @@ class LostLineTest(unittest.TestCase):
 
     def test_drives_on_after_a_short_gap(self):
         self.ctrl.update(LaneResult(LINE, [], True, 3), 848, 478)
-        for _ in range(20):
+        for _ in range(80):
             _, speed = self.ctrl.update(LaneResult(LINE, [], True, 0), 848, 478)
         self.assertEqual(speed, CFG["speed_max"])
 
@@ -148,6 +148,28 @@ class TurnAheadTest(unittest.TestCase):
             _, ahead = __import__("lane").aim(pts, 1280, 720, c.coming_yaw())
             self.assertLess(plain, 0)
             self.assertGreater(ahead, plain)            # less left
+        finally:
+            CFG.clear()
+            CFG.update(keep)
+
+
+class BendSpeedTest(unittest.TestCase):
+    """Slow before a bend that is seen ahead, speed up only little by little after it."""
+
+    def test_slow_for_bend_and_gentle_speed_up(self):
+        from lane import CFG, Controller, LaneResult
+        keep = dict(CFG)
+        try:
+            CFG.update(speed_max=50, speed_min=15, bend_slow_deg=35, accel_pct_s=20, predict_frames=0, yaw_frames=0)
+            straight = [(640, 710), (640, 560), (640, 480), (640, 440), (640, 420)]
+            bend = [(640, 710), (650, 560), (700, 480), (800, 440), (950, 420)]
+            c = Controller()
+            speeds = [c.update(LaneResult(center_pts=straight, edge_pts=[], ok=True), 1280, 720)[1] for _ in range(50)]
+            self.assertLessEqual(speeds[0], 16)                    # starts slowly
+            self.assertLess(speeds[10], speeds[30])                # speeds up little by little
+            self.assertEqual(speeds[-1], 50)
+            slow = c.update(LaneResult(center_pts=bend, edge_pts=[], ok=True), 1280, 720)[1]
+            self.assertLess(slow, 30)                              # at once slower for the bend
         finally:
             CFG.clear()
             CFG.update(keep)

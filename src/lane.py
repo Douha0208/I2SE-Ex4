@@ -65,7 +65,7 @@ CFG = {
     "mat_min_sat": 0,       # > 0: the mat must be this colorful (0..255); config.json
     "full_lock_deg": 0,     # > 0: target this far aside (degrees) -> full lock; config.json
     # predictive steering (predict_steer); predict_frames = 0 switches it off. config.json
-    "predict_frames": 0, "yaw_frames": 0, "yaw_gain": 1.0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
+    "predict_frames": 0, "yaw_frames": 0, "yaw_gain": 1.0, "bend_slow_deg": 0.0, "accel_pct_s": 0.0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
     "step_cm": 0.0, "cam_height_cm": 4.0, "turn_r_left_cm": 20.0, "turn_r_right_cm": 12.0, "fps": 25.0,
     "expo": 1.0,            # steering curve: >1 = softer small corrections, same full lock (config.json)
     **load()["controller"],
@@ -302,6 +302,16 @@ def aim(pts, width: int, height: int, yaw_deg: float = 0.0) -> tuple[tuple[int, 
     return target, math.copysign(max(soft, bend), angle)
 
 
+def line_bend(pts, width: int, height: int) -> float:
+    """How much the dashed line turns from near the car to the far end, in degrees (+ = right)."""
+    if len(pts) < 3:
+        return 0.0
+    f = to_floor([p[0] for p in pts], [p[1] for p in pts], height, width)
+    near = math.atan2(f[1][0] - f[0][0], f[1][1] - f[0][1])
+    far = math.atan2(f[-1][0] - f[-2][0], f[-1][1] - f[-2][1])
+    return math.degrees((far - near + math.pi) % (2 * math.pi) - math.pi)
+
+
 def predict_steer(pts, width: int, height: int, sent) -> float | None:
     """Steering (-1..1) that knows about the delay. 'sent' = the last commands (wheel, speed), one per
     frame, oldest first; they are still "in the air" and will move the car before a new one counts.
@@ -417,10 +427,19 @@ class Controller:
             # measured 25 Dec). Give left turns more, so the same bend gets the same real turn.
             steer = max(-1.0, steer * CFG["turn_r_left_cm"] / CFG["turn_r_right_cm"])
         wheel = 50 + 50 * steer
-        speed = CFG["speed_max"] - (CFG["speed_max"] - CFG["speed_min"]) * abs(steer)
+        # Slow down for the bend we SEE coming (the dashes ahead turn), not only for the steering now,
+        # and drop the speed at once; after the bend speed up again little by little (accel_pct_s).
+        slow = abs(steer)
+        if CFG["bend_slow_deg"] > 0:
+            slow = max(slow, min(1.0, abs(line_bend(lane.center_pts, width, height)) / CFG["bend_slow_deg"]))
+        speed = CFG["speed_max"] - (CFG["speed_max"] - CFG["speed_min"]) * slow
         k = CFG["smooth"]
         self.wheel = k * self.wheel + (1 - k) * wheel
-        self.speed = k * self.speed + (1 - k) * speed
+        if CFG["accel_pct_s"] > 0:
+            start = max(self.speed, CFG["speed_min"])            # from standing: begin slowly
+            self.speed = min(speed, start + CFG["accel_pct_s"] / CFG["fps"])
+        else:
+            self.speed = k * self.speed + (1 - k) * speed
         return round(self.wheel), round(self.speed)
 
 
