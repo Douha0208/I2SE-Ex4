@@ -66,7 +66,7 @@ CFG = {
     "full_lock_deg": 0,     # > 0: target this far aside (degrees) -> full lock; config.json
     # predictive steering (predict_steer); predict_frames = 0 switches it off. config.json
     "predict_frames": 0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
-    "cam_height_cm": 4.0, "turn_r_left_cm": 20.0, "turn_r_right_cm": 12.0, "fps": 25.0,
+    "step_cm": 0.0, "cam_height_cm": 4.0, "turn_r_left_cm": 20.0, "turn_r_right_cm": 12.0, "fps": 25.0,
     "expo": 1.0,            # steering curve: >1 = softer small corrections, same full lock (config.json)
     **load()["controller"],
 }
@@ -307,7 +307,7 @@ def predict_steer(pts, width: int, height: int, sent) -> float | None:
     2. Drive the car forward with the commands in the air: where will it be when this command acts?
     3. From there: pure pursuit to the point of the middle line that is 'pursuit_cm' away.
     None = not enough line ahead of the predicted car."""
-    cm = CFG["dash_step"] * CFG["cam_height_cm"]                 # 1 floor step in cm
+    cm = CFG["step_cm"] or CFG["dash_step"] * CFG["cam_height_cm"]   # 1 floor step (dash + gap) in cm
     floor = to_floor([p[0] for p in pts], [p[1] for p in pts], height, width) * cm
     x = z = th = 0.0
     dt = 1 / CFG["fps"]

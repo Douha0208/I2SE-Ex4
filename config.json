@@ -30,6 +30,7 @@
     "predict_frames": {"value": 14,   "source": "measured", "note": "predictive steering: commands still in the air = the measured delay 0.55-0.57 s (25 Dec); 0 = off"},
     "predict_gain":   {"value": 1.0,  "source": "chosen", "note": "simulator with the real delay: 12/12 safe, lane used 0.28 worst (old steering 11/12, 1.01); also safe with a 40% faster car (old: 3 of 3 off)"},
     "pursuit_cm":     {"value": 12,   "source": "chosen", "note": "drive towards the point of the middle line this far from where the car WILL be; simulator: 8-16 safe, 22 too far"},
+    "step_cm":        {"value": 5.8,  "source": "measured", "note": "start of one dash to the start of the next, ruler photo 25 Dec (dash ~3.4 cm, gap ~2.4 cm); for predict_steer"},
     "turn_r_left_cm": {"value": 20,   "source": "measured", "note": "full left at 30%: circle 40 cm across (25 Dec)"},
     "turn_r_right_cm":{"value": 12,   "source": "measured", "note": "full right at 30%: circle 24 cm across (25 Dec)"},
     "cms_at_100":     {"value": 50,   "source": "measured", "note": "car speed at 100% for the prediction: 20 cm/s at 40% (straight test, 24 Dec), taken as linear"},
@@ -41,16 +42,16 @@
     "lost_brake":     {"value": 0.8,  "source": "chosen", "note": "speed is multiplied by this on every frame without the line"}
   },
   "simulator": {
-    "cam_height_cm":  {"value": 4.0,   "source": "estimated", "note": "PRELIMINARY: 4 cm, team 24 Dec 2026, measuring points and units not confirmed; camera lens above the floor (tilt and lens: controller.horizon, controller.focal)"},
+    "cam_height_cm":  {"value": 3,   "source": "measured", "note": "ruler, Doha 25 Dec (was 4, preliminary); camera lens above the floor (tilt and lens: controller.horizon, controller.focal)"},
     "car_width_cm":   {"value": 2.5,   "source": "estimated", "note": "PRELIMINARY: 2.5 cm, team 24 Dec 2026, measuring points and units not confirmed; outside of the left wheel to outside of the right wheel"},
     "wheelbase_cm":   {"value": 3.0,  "source": "estimated", "note": "PRELIMINARY: 3 cm, team 24 Dec 2026, measuring points and units not confirmed; front axle to rear axle"},
     "max_steer_deg":  {"value": 30.0,  "source": "estimated", "note": "front wheel angle at full steering"},
-    "max_speed_cms":  {"value": 100.0, "source": "estimated", "note": "car speed at speed 100%"},
+    "max_speed_cms":  {"value": 50, "source": "measured", "note": "car speed at speed 100%"},
     "motor_s":        {"value": 0.3,   "source": "estimated", "note": "time the motor needs to reach most of a new speed"},
     "delay_frames":   {"value": 14,     "source": "measured", "note": "command -> seen by the camera -> next command, in frames (1 frame = 40 ms)"},
-    "road_half_cm":   {"value": 7.7,   "source": "estimated", "note": "from the pink-track video x the preliminary 4 cm camera height; middle line to edge line; 1.4 x camera height in the course videos"},
+    "road_half_cm":   {"value": 5.9,   "source": "measured", "note": "from the pink-track video x the preliminary 4 cm camera height; middle line to edge line; 1.4 x camera height in the course videos"},
     "line_cm":        {"value": 0.5,   "source": "estimated", "note": "width of the lines; 0.1 x camera height in the course videos"},
     "dash_cm":        {"value": 3.4,   "source": "estimated", "note": "from the pink-track video x the preliminary 4 cm camera height; length of a dash; 0.3 x camera height in the course videos"},
-    "gap_cm":         {"value": 3.4,  "source": "estimated", "note": "from the pink-track video x the preliminary 4 cm camera height; gap between dashes; 0.45 x camera height in the course videos"}
+    "gap_cm":         {"value": 2.4,  "source": "measured", "note": "from the pink-track video x the preliminary 4 cm camera height; gap between dashes; 0.45 x camera height in the course videos"}
   }
 }
