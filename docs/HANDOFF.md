@@ -292,6 +292,8 @@ With the realistic simulator, the steering was searched again on the planned tap
 
 **26 Dec (Doha: "better"):** two more changes. (1) In bends the car ran between the dashes and an edge line: `center_gain` 0.3 also steers toward the nearest dash beside the car (cross-track term); simulator average distance from the line smaller in 5 of 6 cases. (2) Slowing for a bend is now gradual (`decel_pct_s` 40) and a bit less (`crawl_duty` 0.6). Simulator now also reports `mean_off_center_cm`. Test `StayOnLineTest`.
 
+**26 Dec 04:28 (side video 04.28.52): best run so far.** Reverse direction: right straight, bottom-right corner, bottom straight and the bottom-left U-turn (right, full lock for 4 s) passed; lost after 13.6 s when heading into the inner part. On the right straight the car ran a little left of the dashes (wheel steady ~62%) and entered the first corner wide. Changes: `center_gain` 0.45 (pull onto the dashes harder), `crawl_duty` 0.7 (a bit faster in bends, as Doha asked). lookahead 0.38 was checked and was worse.
+
 ## 7. Project status
 | Milestone | Branch | Status |
 |---|---|---|
