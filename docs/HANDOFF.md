@@ -298,6 +298,8 @@ With the realistic simulator, the steering was searched again on the planned tap
 
 **26 Dec 05:00 runs:** still stopping at the bottom U-turn. As Doha asked: right turns get less wheel (`right_scale` 0.85) and left bends are a bit faster (`crawl_duty_left` 0.85). Simulator: all still on the road, a little more lane used.
 
+**26 Dec 05:10 runs (assignment re-read: 1 full lap < 60 s in the lane):** every early stop was in a U-turn with the wheel at 70-87%, never full. Added `bend_ff`: in sharp bends (dashed line bending > 50 deg ahead) the steering grows with the bend, up to full lock. Replay of the failed runs: wheel 97-100% through the U-turns. `right_scale` now only softens gentle right turns, not U-turns. Simulator: all tracks still safe.
+
 ## 7. Project status
 | Milestone | Branch | Status |
 |---|---|---|
