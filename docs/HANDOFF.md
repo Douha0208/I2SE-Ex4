@@ -300,6 +300,8 @@ With the realistic simulator, the steering was searched again on the planned tap
 
 **26 Dec 05:10 runs (assignment re-read: 1 full lap < 60 s in the lane):** every early stop was in a U-turn with the wheel at 70-87%, never full. Added `bend_ff`: in sharp bends (dashed line bending > 50 deg ahead) the steering grows with the bend, up to full lock. Replay of the failed runs: wheel 97-100% through the U-turns. `right_scale` now only softens gentle right turns, not U-turns. Simulator: all tracks still safe.
 
+**26 Dec 05:40 (Doha: first bend goes too far right):** on the right straight the wheel stood at ~61% and the car drifted right of the dashes before the first (right) bend - the low camera sees the corner far ahead and the car cut toward it. `center_gain` 0.45 -> 0.65 (stronger pull onto the nearest dash) and `right_scale` 0.85 -> 0.75 (gentle right turns). Replay: wheel on the straight ~61% -> ~54%. Simulator: all tracks that were safe stay safe.
+
 ## 7. Project status
 | Milestone | Branch | Status |
 |---|---|---|
