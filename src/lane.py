@@ -65,7 +65,7 @@ CFG = {
     "mat_min_sat": 0,       # > 0: the mat must be this colorful (0..255); config.json
     "full_lock_deg": 0,     # > 0: target this far aside (degrees) -> full lock; config.json
     # predictive steering (predict_steer); predict_frames = 0 switches it off. config.json
-    "predict_frames": 0, "yaw_frames": 0, "yaw_gain": 1.0, "bend_slow_deg": 0.0, "accel_pct_s": 0.0, "crawl_duty": 1.0, "decel_pct_s": 0.0, "center_gain": 0.0, "exit_only_yaw": False, "trim_rate": 0.0, "right_scale": 1.0, "edge_lock": 0.0, "edge_lock_left": True, "edge_lock_min": 0.1, "edge_lock_to": 1.0, "crawl_duty_left": 0.0, "bend_ff": 0.0, "bend_ff_from": 40.0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
+    "predict_frames": 0, "yaw_frames": 0, "yaw_gain": 1.0, "bend_slow_deg": 0.0, "accel_pct_s": 0.0, "crawl_duty": 1.0, "decel_pct_s": 0.0, "center_gain": 0.0, "exit_only_yaw": False, "trim_rate": 0.0, "right_scale": 1.0, "exit_accel": 0.0, "exit_slow": 0.4, "edge_lock": 0.0, "edge_lock_left": True, "edge_lock_min": 0.1, "edge_lock_to": 1.0, "crawl_duty_left": 0.0, "bend_ff": 0.0, "bend_ff_from": 40.0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
     "step_cm": 0.0, "cam_height_cm": 4.0, "turn_r_left_cm": 20.0, "turn_r_right_cm": 12.0, "fps": 25.0,
     "expo": 1.0,            # steering curve: >1 = softer small corrections, same full lock (config.json)
     **load()["controller"],
@@ -359,6 +359,8 @@ class Controller:
         self.last_x: float | None = None             # last accepted target, x / image width
         self.jumps = 0
         self.crawl = 0.0
+        self.bend_frames = 0                         # frames in a row of hard steering (a real bend)
+        self.exit_cap: float | None = None           # speed cap that rises slowly after a bend (exit_accel)
         self.trim = 0.0                              # learned steering offset (the car's own pull)                             # for crawl_duty: drive / coast in a sharp bend
         self.bad = 0                                 # frames in a row with a target at the very bottom
         self.sent: list = []                         # last commands (wheel, speed), for predict_steer
@@ -481,11 +483,29 @@ class Controller:
             self.speed = max(min(speed, start + CFG["accel_pct_s"] / CFG["fps"]), min(start, down))
         else:
             self.speed = k * self.speed + (1 - k) * speed
+        # Bend over (wheel nearly straight AND the dashes ahead straight): begin again at speed_min and speed
+        # up only exit_accel % per second, so the car settles on the straight line first (Doha, 26 Dec).
+        # Nothing changes before the end of the first bend.
+        ease = 1.0
+        if CFG["exit_accel"] > 0:
+            if abs(steer) >= 0.5:
+                self.bend_frames += 1
+            elif self.bend_frames >= 10 and slow < CFG["exit_slow"]:
+                self.bend_frames, self.exit_cap = 0, float(CFG["speed_min"])
+            elif self.bend_frames < 10:
+                self.bend_frames = 0
+            if self.exit_cap is not None:
+                self.speed = min(self.speed, self.exit_cap)
+                ease = (self.exit_cap - CFG["speed_min"]) / max(1e-6, CFG["speed_max"] - CFG["speed_min"])
+                self.exit_cap += CFG["exit_accel"] / CFG["fps"]
+                if self.exit_cap >= CFG["speed_max"]:
+                    self.exit_cap = None
         # The motor has almost no slow gear: 15% and 30% are nearly the same real speed. In a sharp
         # bend drive only part of the frames and coast in the others (crawl_duty 0.5 = half), so
         # the car really is slower there. Straight road: always drive.
         crawl = CFG["crawl_duty_left"] if steer < 0 and CFG["crawl_duty_left"] > 0 else CFG["crawl_duty"]
         duty = 1.0 - slow * (1.0 - crawl)            # left bends may drive more (crawl_duty_left)
+        duty = min(duty, CFG["crawl_duty"] + (1.0 - CFG["crawl_duty"]) * ease)   # really slow after a bend too
         self.crawl += duty
         if self.crawl < 1.0:
             return round(self.wheel), 0

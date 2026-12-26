@@ -31,6 +31,8 @@
     "yaw_gain":       {"value": 0.5, "source": "chosen", "note": "part of that coming turn to use; 0.5-0.7 safe in the realistic simulator at real speed, 0 = off"},
     "bend_slow_deg":  {"value": 35,  "source": "chosen", "note": "slow down for the bend SEEN ahead: dashes turning this many degrees = speed_min (25 Dec)"},
     "accel_pct_s":    {"value": 20,  "source": "chosen", "note": "after a bend (and at the start) speed up only this many % per second; slowing down is at once"},
+    "exit_accel":     {"value": 8, "source": "chosen", "note": "after a bend begin again at speed_min and speed up only this many % per second (0 = off, accel_pct_s decides); does not touch the first bend (Doha 26 Dec)"},
+    "exit_slow":      {"value": 0.4, "source": "chosen", "note": "a bend is over when the slow-down for it is below this (0..1)"},
     "crawl_duty":     {"value": 0.7, "source": "chosen", "note": "sharp bend: drive in this part of the frames, coast in the rest; the motor has no real slow speed (15% ~ 30%), 1 = off (26 Dec)"},
     "center_gain":    {"value": 0.65, "source": "chosen", "note": "stay ON the dashes: also steer toward the nearest dash beside the car (26 Dec: in bends it ran between dashes and edge line); simulator: average distance from the line smaller in 5 of 6"},
     "decel_pct_s":    {"value": 40,  "source": "chosen", "note": "slow down for a coming bend gradually, this many % per second (was: at once)"},
