@@ -296,6 +296,8 @@ With the realistic simulator, the steering was searched again on the planned tap
 
 **26 Dec 04:38-04:41 (side video 04.41.46):** best run `race_20261226_043832` drove about 80% of the lap in reverse (right straight, both bottom corners, the bottom U-turn, up through the inner snake) and stopped at the top-left U-turn (a right turn in reverse) with the wheel at only 65-85%. The next two runs stopped at the bottom U-turn the same way (wheel 85-94). Two causes, two changes: (1) inside a long bend the turn-ahead took off the whole coming turn -> `exit_only_yaw` true (only at bend exits); (2) on every straight the wheel stood at ~62% and the car still ran left of the dashes (the car pulls) -> `trim_rate` 0.08 learns that pull on straight road. Simulator got a `steer_bias` option for a pulling car.
 
+**26 Dec 05:00 runs:** still stopping at the bottom U-turn. As Doha asked: right turns get less wheel (`right_scale` 0.85) and left bends are a bit faster (`crawl_duty_left` 0.85). Simulator: all still on the road, a little more lane used.
+
 ## 7. Project status
 | Milestone | Branch | Status |
 |---|---|---|
