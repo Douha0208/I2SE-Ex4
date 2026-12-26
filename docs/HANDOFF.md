@@ -304,6 +304,8 @@ With the realistic simulator, the steering was searched again on the planned tap
 
 **26 Dec 06:10 (Doha: first bend now on the line; after it the car does not go straight; keep the second bend as it was):** run 061046 entered the first bend at speed 36% and after it slammed full left for 1 s (the car had turned too far right during the 0.57 s delay, then over-corrected). `yaw_gain` 0.5 -> 0.8 (straighten the wheel earlier at bend exits; inside U-turns it stays off, `exit_only_yaw`) and `speed_max` 50 -> 35 (no fast arrival at bends). Simulator: all 6 scenarios safe for the first time (the hard test_loop too). The second bend (bottom U) logic is unchanged.
 
+**26 Dec (Doha):** with yaw_gain 0.8 / speed_max 35 the first bend got worse -> back to yaw_gain 0.5, speed_max 50 (the settings with which the first bend stayed on the line).
+
 ## 7. Project status
 | Milestone | Branch | Status |
 |---|---|---|
