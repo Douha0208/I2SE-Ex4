@@ -115,6 +115,18 @@ class UTurnTest(unittest.TestCase):
         self.assertFalse(ctrl.gave_up)
         self.assertGreater(ctrl.speed, 0)
 
+    ACROSS = [(100, 440), (400, 350), (700, 330)]       # the dashes run to the right in front of the car
+
+    def test_full_lock_in_a_u_turn_when_the_line_runs_across(self):
+        ctrl = Controller()
+        ctrl.u_left = 100                                # a U-turn was seen ahead
+        self.assertEqual(ctrl.u_turn(LaneResult(self.ACROSS, [], True, 0), 848, 478, 0.1, 0.0), 1.0)
+
+    def test_a_normal_bend_keeps_its_steering(self):
+        ctrl = Controller()
+        for _ in range(20):                              # the first bend of the pink track: at most ~75 degrees
+            self.assertEqual(ctrl.u_turn(LaneResult(self.ACROSS, [], True, 0), 848, 478, 0.1, 75.0), 0.1)
+
     def test_sees_long_dashes_when_the_car_stands_across_the_road(self):
         img = np.full((478, 848, 3), (190, 100, 220), np.uint8)    # pink mat, dashes as in race 093355
         for a, b in (((150, 440), (360, 412)), ((466, 415), (685, 402)), ((780, 394), (847, 386))):

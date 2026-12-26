@@ -320,6 +320,13 @@ def line_bend(pts, width: int, height: int) -> float:
     return math.degrees((far - near + math.pi) % (2 * math.pi) - math.pi)
 
 
+def line_across(pts, width: int, height: int) -> tuple[float, float]:
+    """(direction of the near dashes in degrees, + = to the right; distance from the car to that line in cm)."""
+    f = to_floor([p[0] for p in pts[:2]], [p[1] for p in pts[:2]], height, width) * CFG["step_cm"]
+    way = math.atan2(f[1][0] - f[0][0], f[1][1] - f[0][1])
+    return math.degrees(way), abs(f[0][0] * math.cos(way) - f[0][1] * math.sin(way))
+
+
 def predict_steer(pts, width: int, height: int, sent) -> float | None:
     """Steering (-1..1) that knows about the delay. 'sent' = the last commands (wheel, speed), one per
     frame, oldest first; they are still "in the air" and will move the car before a new one counts.
@@ -371,6 +378,8 @@ class Controller:
         self.exit_cap: float | None = None           # speed cap that rises slowly after a bend (exit_accel)
         self.trim = 0.0                              # learned steering offset (the car's own pull)                             # for crawl_duty: drive / coast in a sharp bend
         self.turns: list[float] = []                 # wheel of the last frames with the line in view (hold_turn_s)
+        self.u_seen = 0                              # frames with a U-turn ahead (u_turn_deg)
+        self.u_left = 0                              # frames that we still count as "in the U-turn"
         self.held = 0                                # frames in a row that we finish a turn without the line
         self.bad = 0                                 # frames in a row with a target at the very bottom
         self.sent: list = []                         # last commands (wheel, speed), for predict_steer
@@ -396,6 +405,23 @@ class Controller:
             u = (wheel - 50) / 50
             yaw += speed / 100 * CFG["cms_at_100"] * u / (CFG["turn_r_left_cm"] if u < 0 else CFG["turn_r_right_cm"]) * dt
         return math.degrees(yaw) * CFG["yaw_gain"]
+
+    def u_turn(self, lane: LaneResult, width: int, height: int, steer: float, bend: float) -> float:
+        """Right U-turn: full lock as soon as the turning circle needs it. On 26 Dec the wheel fell to 34-58% while
+        the dashes already ran across the road in front of the car; it crossed them and left the lane.
+        Works only after a bend of more than u_turn_deg was seen ahead; normal bends keep their steering."""
+        if CFG["u_turn_deg"] <= 0 or len(lane.center_pts) < 2:
+            return steer
+        self.u_left = max(0, self.u_left - 1)
+        self.u_seen = self.u_seen + 1 if bend > CFG["u_turn_deg"] else 0
+        if self.u_seen >= 5:
+            self.u_left = round(10 * CFG["fps"])
+        if not self.u_left:
+            return steer
+        way, dist = line_across(lane.center_pts, width, height)
+        still = min(120.0, max(90.0, way + bend))                         # degrees to turn until the U is done
+        room = CFG["turn_r_right_cm"] * (1 - math.cos(math.radians(still)))  # sideways room that turn takes
+        return 1.0 if way > 30 and dist < room else steer
 
     def hold_turn(self) -> float | None:
         """The line left the picture in the middle of a real turn: go on turning, slowly, for hold_turn_s at
@@ -499,6 +525,7 @@ class Controller:
                 steer = max(steer, CFG["edge_lock_to"])
             elif CFG["edge_lock_left"] and steer < -CFG["edge_lock_min"] and far[0] < edge and near[0] - far[0] > 0.5 * width:
                 steer = min(steer, -CFG["edge_lock_to"])
+        steer = self.u_turn(lane, width, height, steer, bend)
         wheel = 50 + 50 * steer
         # Slow down for the bend we SEE coming (the dashes ahead turn), not only for the steering now,
         # and drop the speed at once; after the bend speed up again little by little (accel_pct_s).
