@@ -65,7 +65,7 @@ CFG = {
     "mat_min_sat": 0,       # > 0: the mat must be this colorful (0..255); config.json
     "full_lock_deg": 0,     # > 0: target this far aside (degrees) -> full lock; config.json
     # predictive steering (predict_steer); predict_frames = 0 switches it off. config.json
-    "predict_frames": 0, "yaw_frames": 0, "yaw_gain": 1.0, "bend_slow_deg": 0.0, "accel_pct_s": 0.0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
+    "predict_frames": 0, "yaw_frames": 0, "yaw_gain": 1.0, "bend_slow_deg": 0.0, "accel_pct_s": 0.0, "crawl_duty": 1.0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
     "step_cm": 0.0, "cam_height_cm": 4.0, "turn_r_left_cm": 20.0, "turn_r_right_cm": 12.0, "fps": 25.0,
     "expo": 1.0,            # steering curve: >1 = softer small corrections, same full lock (config.json)
     **load()["controller"],
@@ -358,6 +358,7 @@ class Controller:
         self.gave_up = False                         # lost too long: stay stopped until restart
         self.last_x: float | None = None             # last accepted target, x / image width
         self.jumps = 0
+        self.crawl = 0.0                             # for crawl_duty: drive / coast in a sharp bend
         self.bad = 0                                 # frames in a row with a target at the very bottom
         self.sent: list = []                         # last commands (wheel, speed), for predict_steer
 
@@ -440,6 +441,14 @@ class Controller:
             self.speed = min(speed, start + CFG["accel_pct_s"] / CFG["fps"])
         else:
             self.speed = k * self.speed + (1 - k) * speed
+        # The motor has almost no slow gear: 15% and 30% are nearly the same real speed. In a sharp
+        # bend drive only part of the frames and coast in the others (crawl_duty 0.5 = half), so
+        # the car really is slower there. Straight road: always drive.
+        duty = 1.0 - slow * (1.0 - CFG["crawl_duty"])
+        self.crawl += duty
+        if self.crawl < 1.0:
+            return round(self.wheel), 0
+        self.crawl -= 1.0
         return round(self.wheel), round(self.speed)
 
 

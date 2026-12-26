@@ -154,7 +154,7 @@ class AppTest(Phone):
         n, t = self.status()["frame"], time.monotonic()
         self.wait(lambda s: s["frame"] >= n + 60)
         self.assertGreater(time.monotonic() - t, 2.0)               # 60 frames are 2.4 s
-        self.assertGreater(self.status()["speed"], 0)
+        self.assertTrue(any(self.status()["speed"] > 0 or time.sleep(0.1) for _ in range(10)))   # (a bend may coast a frame)
         self.post("/stop")
         self.assertIn("Simulator", self.wait(lambda s: s["state"] == "ready")["message"])
         self.assertEqual(dict(CFG), before)

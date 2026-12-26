@@ -288,6 +288,8 @@ With the realistic simulator, the steering was searched again on the planned tap
 
 **Reverse runs 26 Dec 02:17 (side video 02.19.42):** the car turned right too long at the first bend, crossed to the edge between two folds of the snake and then steered left back to its own dashes (looked like "turning left at the wrong time"). Predictive steering (`predict_frames` 14, pure pursuit from where the car WILL be after the 0.55 s delay, measured circles, measured floor scale) is back on: in the realistic simulator it was the best of all versions (worst lane use 0.19 vs 0.32) and stayed best with a 60% faster or 30% slower car, 25% stronger/weaker steering and ±4 frames delay. Its earlier swinging on the car was before the floor scale (camera 3 cm, dash step 5.8 cm) and the speed planning existed. `yaw_frames` 0 (prediction covers it).
 
+**26 Dec 03:50 runs:** predictive steering swung 0-100% on the car again (two runs) -> off again (`predict_frames` 0, `yaw_frames` 14 back). The bends felt fast: the motor has almost no slow speed (15% = byte 148, 30% = byte 150, nearly the same). Now `crawl_duty` 0.5: in a sharp bend the car drives only every second frame and coasts in between (in a gentle bend more, on a straight always). `stuck()` and `off_mat()` keep working through the short coasting gaps.
+
 ## 7. Project status
 | Milestone | Branch | Status |
 |---|---|---|

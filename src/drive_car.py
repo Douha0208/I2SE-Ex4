@@ -122,9 +122,12 @@ STUCK_S = 1.0
 def stuck(mem: dict, t: float, frame, speed: float) -> bool:
     """True when the motor has been pushing for STUCK_S + 0.5 s but the picture stays the same.
     On 25 Dec the car stood against the mat edge with the motor on for 25 s."""
-    if speed <= 0:
-        mem.clear()
+    if speed <= 0:                       # standing; short coasting gaps (crawl in a bend) do not count
+        mem.setdefault("zero", t)
+        if t - mem["zero"] > 0.5:
+            mem.clear()
         return False
+    mem.pop("zero", None)
     g = cv2.resize(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (64, 36), interpolation=cv2.INTER_AREA).astype(np.int16)
     mem.setdefault("since", t)
     pics = mem.setdefault("pics", [])
@@ -140,8 +143,7 @@ def off_mat(mem: dict, frame, speed: float) -> bool:
     """Colored mat only (controller.mat_min_sat > 0): True when, over the last second of driving, the
     floor right in front of the car was mostly not mat color. On 25 Dec the car drove 8 s beside the mat,
     still following a line it saw on the mat. Pink right in front: on the mat 0.73..1.0, beside it about 0.5."""
-    if CFG["mat_min_sat"] <= 0 or speed <= 0:
-        mem.pop("seen", None)
+    if CFG["mat_min_sat"] <= 0 or speed <= 0:          # coasting frames (crawl) keep what was seen
         return False
     h, w = frame.shape[:2]
     sat = cv2.cvtColor(frame[int(h * 0.88):, int(w * 0.3):int(w * 0.7)], cv2.COLOR_BGR2HSV)[..., 1]
