@@ -65,7 +65,7 @@ CFG = {
     "mat_min_sat": 0,       # > 0: the mat must be this colorful (0..255); config.json
     "full_lock_deg": 0,     # > 0: target this far aside (degrees) -> full lock; config.json
     # predictive steering (predict_steer); predict_frames = 0 switches it off. config.json
-    "predict_frames": 0, "yaw_frames": 0, "yaw_gain": 1.0, "bend_slow_deg": 0.0, "accel_pct_s": 0.0, "crawl_duty": 1.0, "decel_pct_s": 0.0, "center_gain": 0.0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
+    "predict_frames": 0, "yaw_frames": 0, "yaw_gain": 1.0, "bend_slow_deg": 0.0, "accel_pct_s": 0.0, "crawl_duty": 1.0, "decel_pct_s": 0.0, "center_gain": 0.0, "exit_only_yaw": False, "trim_rate": 0.0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
     "step_cm": 0.0, "cam_height_cm": 4.0, "turn_r_left_cm": 20.0, "turn_r_right_cm": 12.0, "fps": 25.0,
     "expo": 1.0,            # steering curve: >1 = softer small corrections, same full lock (config.json)
     **load()["controller"],
@@ -358,7 +358,8 @@ class Controller:
         self.gave_up = False                         # lost too long: stay stopped until restart
         self.last_x: float | None = None             # last accepted target, x / image width
         self.jumps = 0
-        self.crawl = 0.0                             # for crawl_duty: drive / coast in a sharp bend
+        self.crawl = 0.0
+        self.trim = 0.0                              # learned steering offset (the car's own pull)                             # for crawl_duty: drive / coast in a sharp bend
         self.bad = 0                                 # frames in a row with a target at the very bottom
         self.sent: list = []                         # last commands (wheel, speed), for predict_steer
 
@@ -397,13 +398,24 @@ class Controller:
             self.target = None
             return round(self.wheel), round(self.speed)
 
-        target, steer = aim(lane.center_pts, width, height, self.coming_yaw())
+        yaw = self.coming_yaw()
+        bend = line_bend(lane.center_pts, width, height)
+        if CFG["exit_only_yaw"] and bend * yaw > 0:
+            # Inside a long bend the line keeps turning as fast as the car: taking the whole coming
+            # turn off made the car turn too little in the U-turn (26 Dec, wheel 85-94 instead of 100).
+            yaw = math.copysign(max(0.0, abs(yaw) - abs(bend)), yaw)
+        target, steer = aim(lane.center_pts, width, height, yaw)
         if CFG["center_gain"] > 0 and lane.center_pts:
             # Stay ON the dashes: aiming far ahead alone let the car run beside the line in long
             # bends (26 Dec). Add how far the nearest dash is beside the car (cm, + = right).
             near = to_floor([lane.center_pts[0][0]], [lane.center_pts[0][1]], height, width)[0]
             off_cm = near[0] * (CFG["step_cm"] or CFG["dash_step"] * CFG["cam_height_cm"])
             steer = max(-1.0, min(1.0, steer + CFG["center_gain"] * off_cm / 6.0))
+            if CFG["trim_rate"] > 0 and abs(bend) < 15:
+                # On straight road: learn the car's own pull. On 26 Dec the wheel stood at ~62% on
+                # every straight and the car still ran left of the dashes; this slowly adds that.
+                self.trim = max(-0.3, min(0.3, self.trim + CFG["trim_rate"] / CFG["fps"] * off_cm / 6.0))
+            steer = max(-1.0, min(1.0, steer + self.trim))
         if target[1] > CFG["max_target_y"] * height:
             # The "line" lies along the bottom of the picture: we are on (or past) an edge line,
             # not following the middle line. Treat as not seen; for too long -> stop for good.

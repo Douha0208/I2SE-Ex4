@@ -47,8 +47,8 @@ def run_one(job) -> dict:
     cv2.setNumThreads(1)
     keep, keep_cfg = dict(simulator.SIM), dict(CFG)
     try:
-        for name, change in changes.items():     # delay: more frames; the others: a factor
-            simulator.SIM[name] = simulator.SIM[name] + change if name == "delay_frames" else simulator.SIM[name] * change
+        for name, change in changes.items():     # delay, steer_bias: added; the others: a factor
+            simulator.SIM[name] = simulator.SIM.get(name, 0) + change if name in ("delay_frames", "steer_bias") else simulator.SIM[name] * change
         CFG.update(settings)
         r = simulator.race(seconds, track, seed=1, reverse=reverse, max_speed=max_speed, start_off_cm=start)
     finally:

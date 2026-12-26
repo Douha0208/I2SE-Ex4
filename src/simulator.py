@@ -175,7 +175,7 @@ class Car:
     def step(self, wheel: float, speed: float, dt: float) -> None:
         # Measured on the real car (25 Dec): full left drives a circle of radius turn_r_left_cm,
         # full right turn_r_right_cm. The car turns much less to the left than to the right.
-        u = (wheel - 50) / 50
+        u = max(-1.0, min(1.0, (wheel - 50) / 50 + SIM.get("steer_bias", 0.0)))   # bias: a car that pulls to one side
         curvature = u / (SIM["turn_r_left_cm"] if u < 0 else SIM["turn_r_right_cm"])
         target_v = speed / 100 * SIM["max_speed_cms"]
         self.v += (target_v - self.v) * min(1.0, dt / SIM["motor_s"])

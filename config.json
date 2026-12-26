@@ -34,6 +34,8 @@
     "crawl_duty":     {"value": 0.7, "source": "chosen", "note": "sharp bend: drive in this part of the frames, coast in the rest; the motor has no real slow speed (15% ~ 30%), 1 = off (26 Dec)"},
     "center_gain":    {"value": 0.45, "source": "chosen", "note": "stay ON the dashes: also steer toward the nearest dash beside the car (26 Dec: in bends it ran between dashes and edge line); simulator: average distance from the line smaller in 5 of 6"},
     "decel_pct_s":    {"value": 40,  "source": "chosen", "note": "slow down for a coming bend gradually, this many % per second (was: at once)"},
+    "trim_rate":      {"value": 0.08, "source": "chosen", "note": "learn the car's own pull on straight road (26 Dec: wheel ~62% on every straight, car still left of the dashes); simulator with a pulling car: average distance from the line 20-35% smaller, 0.5 was unstable"},
+    "exit_only_yaw":  {"value": true, "source": "chosen", "note": "take the coming turn off only where the line stops bending; 26 Dec the U-turns got only 65-94% wheel (3 runs) because the whole coming turn was taken off inside the bend; simulator about equal"},
     "predict_frames": {"value": 0,   "source": "chosen", "note": "predictive steering: commands still in the air = the measured delay 0.55-0.57 s (25 Dec); 0 = off"},
     "predict_gain":   {"value": 1.0,  "source": "chosen", "note": "simulator with the real delay: 12/12 safe, lane used 0.28 worst (old steering 11/12, 1.01); also safe with a 40% faster car (old: 3 of 3 off)"},
     "pursuit_cm":     {"value": 12,   "source": "chosen", "note": "drive towards the point of the middle line this far from where the car WILL be; simulator: 8-16 safe, 22 too far"},

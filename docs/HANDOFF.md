@@ -294,6 +294,8 @@ With the realistic simulator, the steering was searched again on the planned tap
 
 **26 Dec 04:28 (side video 04.28.52): best run so far.** Reverse direction: right straight, bottom-right corner, bottom straight and the bottom-left U-turn (right, full lock for 4 s) passed; lost after 13.6 s when heading into the inner part. On the right straight the car ran a little left of the dashes (wheel steady ~62%) and entered the first corner wide. Changes: `center_gain` 0.45 (pull onto the dashes harder), `crawl_duty` 0.7 (a bit faster in bends, as Doha asked). lookahead 0.38 was checked and was worse.
 
+**26 Dec 04:38-04:41 (side video 04.41.46):** best run `race_20261226_043832` drove about 80% of the lap in reverse (right straight, both bottom corners, the bottom U-turn, up through the inner snake) and stopped at the top-left U-turn (a right turn in reverse) with the wheel at only 65-85%. The next two runs stopped at the bottom U-turn the same way (wheel 85-94). Two causes, two changes: (1) inside a long bend the turn-ahead took off the whole coming turn -> `exit_only_yaw` true (only at bend exits); (2) on every straight the wheel stood at ~62% and the car still ran left of the dashes (the car pulls) -> `trim_rate` 0.08 learns that pull on straight road. Simulator got a `steer_bias` option for a pulling car.
+
 ## 7. Project status
 | Milestone | Branch | Status |
 |---|---|---|
