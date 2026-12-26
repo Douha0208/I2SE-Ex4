@@ -225,6 +225,7 @@ def race(seconds: float, track_name: str, out_dir: Path | None = None, show: boo
     last_i, _ = track.locate(car.x, car.y)
     progress, lap_start, laps, lap_times = 0, 0.0, 0, []
     off_frames, unseen, max_off, trail = 0, 0, 0.0, []
+    sum_off, n_off = 0.0, 0
     frame_idx = 0
     for frame_idx in range(int(seconds * fps)):
         t = frame_idx * dt
@@ -245,6 +246,7 @@ def race(seconds: float, track_name: str, out_dir: Path | None = None, show: boo
             lap_times.append(t + dt - lap_start)
             lap_start = t + dt
         max_off = max(max_off, abs(lateral))
+        sum_off, n_off = sum_off + abs(lateral), n_off + 1
         off = abs(lateral) > room
         off_frames += off
         unseen += lane.age > 0
@@ -283,7 +285,7 @@ def race(seconds: float, track_name: str, out_dir: Path | None = None, show: boo
         cv2.destroyAllWindows()
     return {"track": track_name, "track_length_m": track.length / 100, "seconds": (frame_idx + 1) * dt,
             "laps": laps, "lap_times_s": [round(x, 1) for x in lap_times],
-            "off_track_frames": off_frames, "max_off_center_cm": round(max_off, 1), "room_cm": room,
+            "off_track_frames": off_frames, "max_off_center_cm": round(max_off, 1), "mean_off_center_cm": round(sum_off / max(n_off, 1), 2), "room_cm": room,
             "meters": round(progress / 100, 2), "unseen_frames": unseen}
 
 

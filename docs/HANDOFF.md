@@ -290,6 +290,8 @@ With the realistic simulator, the steering was searched again on the planned tap
 
 **26 Dec 03:50 runs:** predictive steering swung 0-100% on the car again (two runs) -> off again (`predict_frames` 0, `yaw_frames` 14 back). The bends felt fast: the motor has almost no slow speed (15% = byte 148, 30% = byte 150, nearly the same). Now `crawl_duty` 0.5: in a sharp bend the car drives only every second frame and coasts in between (in a gentle bend more, on a straight always). `stuck()` and `off_mat()` keep working through the short coasting gaps.
 
+**26 Dec (Doha: "better"):** two more changes. (1) In bends the car ran between the dashes and an edge line: `center_gain` 0.3 also steers toward the nearest dash beside the car (cross-track term); simulator average distance from the line smaller in 5 of 6 cases. (2) Slowing for a bend is now gradual (`decel_pct_s` 40) and a bit less (`crawl_duty` 0.6). Simulator now also reports `mean_off_center_cm`. Test `StayOnLineTest`.
+
 ## 7. Project status
 | Milestone | Branch | Status |
 |---|---|---|

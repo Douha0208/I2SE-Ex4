@@ -65,7 +65,7 @@ CFG = {
     "mat_min_sat": 0,       # > 0: the mat must be this colorful (0..255); config.json
     "full_lock_deg": 0,     # > 0: target this far aside (degrees) -> full lock; config.json
     # predictive steering (predict_steer); predict_frames = 0 switches it off. config.json
-    "predict_frames": 0, "yaw_frames": 0, "yaw_gain": 1.0, "bend_slow_deg": 0.0, "accel_pct_s": 0.0, "crawl_duty": 1.0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
+    "predict_frames": 0, "yaw_frames": 0, "yaw_gain": 1.0, "bend_slow_deg": 0.0, "accel_pct_s": 0.0, "crawl_duty": 1.0, "decel_pct_s": 0.0, "center_gain": 0.0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
     "step_cm": 0.0, "cam_height_cm": 4.0, "turn_r_left_cm": 20.0, "turn_r_right_cm": 12.0, "fps": 25.0,
     "expo": 1.0,            # steering curve: >1 = softer small corrections, same full lock (config.json)
     **load()["controller"],
@@ -398,6 +398,12 @@ class Controller:
             return round(self.wheel), round(self.speed)
 
         target, steer = aim(lane.center_pts, width, height, self.coming_yaw())
+        if CFG["center_gain"] > 0 and lane.center_pts:
+            # Stay ON the dashes: aiming far ahead alone let the car run beside the line in long
+            # bends (26 Dec). Add how far the nearest dash is beside the car (cm, + = right).
+            near = to_floor([lane.center_pts[0][0]], [lane.center_pts[0][1]], height, width)[0]
+            off_cm = near[0] * (CFG["step_cm"] or CFG["dash_step"] * CFG["cam_height_cm"])
+            steer = max(-1.0, min(1.0, steer + CFG["center_gain"] * off_cm / 6.0))
         if target[1] > CFG["max_target_y"] * height:
             # The "line" lies along the bottom of the picture: we are on (or past) an edge line,
             # not following the middle line. Treat as not seen; for too long -> stop for good.
@@ -438,7 +444,8 @@ class Controller:
         self.wheel = k * self.wheel + (1 - k) * wheel
         if CFG["accel_pct_s"] > 0:
             start = max(self.speed, CFG["speed_min"])            # from standing: begin slowly
-            self.speed = min(speed, start + CFG["accel_pct_s"] / CFG["fps"])
+            down = start - CFG["decel_pct_s"] / CFG["fps"] if CFG["decel_pct_s"] > 0 else -1e9
+            self.speed = max(min(speed, start + CFG["accel_pct_s"] / CFG["fps"]), min(start, down))
         else:
             self.speed = k * self.speed + (1 - k) * speed
         # The motor has almost no slow gear: 15% and 30% are nearly the same real speed. In a sharp

@@ -173,3 +173,24 @@ class BendSpeedTest(unittest.TestCase):
         finally:
             CFG.clear()
             CFG.update(keep)
+
+
+class StayOnLineTest(unittest.TestCase):
+    """With the same far target, a car that is beside the dashes steers back toward them."""
+
+    def test_steers_toward_the_nearest_dash(self):
+        from lane import CFG, Controller, LaneResult
+        keep = dict(CFG)
+        try:
+            CFG.update(predict_frames=0, yaw_frames=0, accel_pct_s=0, crawl_duty=1.0)
+            on = [(640, 715), (640, 560), (640, 480), (640, 440)]
+            beside = [(760, 715), (700, 560), (660, 480), (640, 440)]     # dashes start right of the car
+            CFG["center_gain"] = 0.0
+            plain = Controller().update(LaneResult(beside, [], True), 1280, 720)[0]
+            CFG["center_gain"] = 0.3
+            fixed = Controller().update(LaneResult(beside, [], True), 1280, 720)[0]
+            self.assertGreater(fixed, plain)                              # more to the right
+            self.assertEqual(Controller().update(LaneResult(on, [], True), 1280, 720)[0], 50)
+        finally:
+            CFG.clear()
+            CFG.update(keep)
