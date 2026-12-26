@@ -7,7 +7,10 @@ NETSH=$(command -v netsh.exe || echo /mnt/c/Windows/System32/netsh.exe)
 
 on_car_wifi() {
   [ -n "$NOGUARD" ] && return 0                       # only for tests without a car
-  if [ -x "$NETSH" ]; then "$NETSH" wlan show interfaces | grep -q FPV        # WSL uses the WiFi of Windows
+  local wifi
+  if [ -x "$NETSH" ]; then                            # WSL uses the WiFi of Windows
+    if wifi=$("$NETSH" wlan show interfaces 2>/dev/null) && [ -n "$wifi" ]; then grep -q FPV <<<"$wifi"
+    else timeout 4 bash -c '</dev/tcp/172.16.11.1/554' 2>/dev/null; fi   # Windows programs do not start: ask the car itself
   else nmcli -t -f active,ssid dev wifi 2>/dev/null | grep -q '^yes:FPV'; fi  # real Ubuntu
 }
 need_car() { on_car_wifi || { echo "NOT ON THE CAR WIFI. Connect to the FPV network, then run it again."; exit 1; }; }
