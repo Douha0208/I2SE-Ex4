@@ -286,6 +286,8 @@ With the realistic simulator, the steering was searched again on the planned tap
 
 **Speed for bends (25 Dec, night):** the controller now looks at how much the dashed line turns ahead (`line_bend`) and slows to `speed_min` 15 before a bend it sees (`bend_slow_deg` 35), at once; after the bend, and at the start, it speeds up only `accel_pct_s` 20 % per second up to `speed_max` 50. Realistic simulator at real speed: 6 of 6 safe, worst use of the lane 0.32 (was 0.71), about 31 s per lap of the tape oval. If the car stops in a bend (too little power at 15 %), set `speed_min` 20. Test `BendSpeedTest`. Not yet tried on the car.
 
+**Reverse runs 26 Dec 02:17 (side video 02.19.42):** the car turned right too long at the first bend, crossed to the edge between two folds of the snake and then steered left back to its own dashes (looked like "turning left at the wrong time"). Predictive steering (`predict_frames` 14, pure pursuit from where the car WILL be after the 0.55 s delay, measured circles, measured floor scale) is back on: in the realistic simulator it was the best of all versions (worst lane use 0.19 vs 0.32) and stayed best with a 60% faster or 30% slower car, 25% stronger/weaker steering and ±4 frames delay. Its earlier swinging on the car was before the floor scale (camera 3 cm, dash step 5.8 cm) and the speed planning existed. `yaw_frames` 0 (prediction covers it).
+
 ## 7. Project status
 | Milestone | Branch | Status |
 |---|---|---|
