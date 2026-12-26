@@ -122,6 +122,14 @@ class UTurnTest(unittest.TestCase):
         ctrl.u_left = 100                                # a U-turn was seen ahead
         self.assertEqual(ctrl.u_turn(LaneResult(self.ACROSS, [], True, 0), 848, 478, 0.1, 0.0), 1.0)
 
+    def test_a_line_read_from_the_wrong_end_does_not_turn_the_wheel_back(self):
+        ctrl = Controller()                              # race 182233: 100 -> 19% in the middle of the U-turn
+        ctrl.u_left, ctrl.wheel, ctrl.turns = 100, 100.0, [100.0] * 10
+        wrong_end = [(700, 440), (400, 430), (100, 425)]
+        for _ in range(6):
+            wheel = ctrl.update(LaneResult(list(wrong_end), [], True, 0), 848, 478)[0]
+        self.assertGreater(wheel, 80)
+
     def test_a_normal_bend_keeps_its_steering(self):
         ctrl = Controller()
         for _ in range(20):                              # the first bend of the pink track: at most ~75 degrees

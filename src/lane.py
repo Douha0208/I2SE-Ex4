@@ -435,16 +435,19 @@ class Controller:
         self.held += 1
         return 50 + side * max(side * (w - 50) for w in t)
 
+    def go_on_turning(self, turn: float) -> tuple[int, int]:
+        self.wheel, self.target = turn, None
+        self.speed = float(CFG["speed_min"])
+        self.crawl += CFG["crawl_duty"]
+        if self.crawl < 1.0:
+            return round(self.wheel), 0
+        self.crawl -= 1.0
+        return round(self.wheel), round(self.speed)
+
     def _update(self, lane: LaneResult, width: int, height: int) -> tuple[int, int]:
         if self.gave_up or lane.age > 0 or not lane.ok:
             if not self.gave_up and (turn := self.hold_turn()) is not None:
-                self.wheel, self.target = turn, None
-                self.speed = float(CFG["speed_min"])
-                self.crawl += CFG["crawl_duty"]
-                if self.crawl < 1.0:
-                    return round(self.wheel), 0
-                self.crawl -= 1.0
-                return round(self.wheel), round(self.speed)
+                return self.go_on_turning(turn)
             # We do not see the line NOW, so the last line is old news: brake from the first
             # missing frame and ease the wheel back to straight (holding a hard turn drove the
             # car off the mat on the pink track). Lost for longer than lost_frames -> full stop,
@@ -456,7 +459,11 @@ class Controller:
             self.target = None
             return round(self.wheel), round(self.speed)
 
-        self.held = 0
+        if self.u_left and len(lane.center_pts) > 1 and self.turns and self.turns[-1] > 65 \
+                and line_across(lane.center_pts, width, height)[0] < -60:
+            # In a right U-turn the dashes lie across the road and the row can be read from the wrong end:
+            # the wheel jumped from 100 to 19% (race 182233). The road goes on to the right.
+            lane.center_pts.reverse()
         yaw = self.coming_yaw()
         bend = line_bend(lane.center_pts, width, height)
         if CFG["exit_only_yaw"] and bend * yaw > 0:
@@ -478,6 +485,8 @@ class Controller:
         if target[1] > CFG["max_target_y"] * height:
             # The "line" lies along the bottom of the picture: we are on (or past) an edge line,
             # not following the middle line. Treat as not seen; for too long -> stop for good.
+            if self.u_left and not self.gave_up and (turn := self.hold_turn()) is not None:
+                return self.go_on_turning(turn)          # U-turn: the line across the road is just very near
             self.bad += 1
             if self.bad > CFG["lost_frames"]:
                 self.gave_up = True
@@ -485,7 +494,7 @@ class Controller:
             self.wheel = 50 + (self.wheel - 50) * 0.8
             self.target = None
             return round(self.wheel), round(self.speed)
-        self.bad = 0
+        self.bad = self.held = 0
         x = target[0] / width
         if self.last_x is not None and abs(x - self.last_x) > CFG["max_jump"] and self.jumps < CFG["jump_frames"]:
             # The target jumped across the picture in one frame. On the pink track this was a wrong
@@ -504,7 +513,8 @@ class Controller:
             # The car turns left much less than right for the same command (circles 40 cm vs 24 cm,
             # measured 25 Dec). Give left turns more, so the same bend gets the same real turn.
             steer = max(-1.0, steer * CFG["turn_r_left_cm"] / CFG["turn_r_right_cm"])
-        if CFG["bend_ff"] > 0 and lane.center_pts and steer * bend > 0:
+        u_turn = CFG["u_turn_deg"] > 0 and (self.u_left > 0 or bend > CFG["u_turn_deg"])   # has its own rule: u_turn()
+        if CFG["bend_ff"] > 0 and lane.center_pts and steer * bend > 0 and not u_turn:
             # Turn as much as the dashes bend: 26 Dec the U-turns got only 65-94% wheel and the car
             # ran wide off the line. A bend of 90 deg ahead adds bend_ff of full lock.
             extra = max(0.0, abs(bend) - CFG["bend_ff_from"]) / 45.0          # only sharp bends (U-turns)
