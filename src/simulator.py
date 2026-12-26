@@ -42,6 +42,8 @@ SIM = {
     # realism
     "noise": 4.0,               # camera noise (gray levels)
     "blur": 3,                  # lens blur (odd number, 1 = none)
+    # lecture 15.11: "spoil the picture with probability 8% (blurred / black) and check it still drives"
+    "bad_frames": 0.0,          # share of frames that are ruined: half motion-blurred, half black (WiFi glitch)
 }
 
 # Track shapes: control points (cm) of the middle line on a 300x200 cm mat.
@@ -230,6 +232,8 @@ def race(seconds: float, track_name: str, out_dir: Path | None = None, show: boo
     for frame_idx in range(int(seconds * fps)):
         t = frame_idx * dt
         img = cam.render(track.texture, car.x, car.y, car.theta)
+        if SIM["bad_frames"] > 0 and np.random.rand() < SIM["bad_frames"]:
+            img = np.zeros_like(img) if np.random.rand() < 0.5 else cv2.blur(img, (41, 41))
         lane = det.detect(img)
         wheel, speed = ctrl.update(lane, w, h)
         speed = round(min(speed, max_speed))
@@ -299,7 +303,10 @@ def main() -> None:
     ap.add_argument("--seed", type=int, help="repeat exactly the same race")
     ap.add_argument("--reverse", action="store_true", help="drive the track the other way round")
     ap.add_argument("--max-speed", type=float, default=100, help="speed cap %%, like in drive_car.py")
+    ap.add_argument("--bad-frames", type=float, default=0.0,
+                    help="share of ruined frames (black or blurred), e.g. 0.08 like the lecture asked")
     args = ap.parse_args()
+    SIM["bad_frames"] = args.bad_frames
     res = race(args.seconds, args.track, Path(args.out_dir), args.show, not args.keep_going, args.seed,
                args.reverse, args.max_speed)
     print("Result:")

@@ -204,3 +204,18 @@ class OffMatTest(unittest.TestCase):
     def test_grey_or_white_mat_never_arms_it(self):
         mem = {}
         self.assertFalse(any(drive_car.off_mat(mem, self.picture(0.0), 20) for _ in range(60)))
+
+
+class BadFramesTest(unittest.TestCase):
+    """Lecture 15.11: ruin ~8% of the pictures (black / blurred) - the car must still stay in its lane."""
+
+    def test_eight_percent_ruined_frames_stay_on_the_road(self):
+        import simulator
+        old = simulator.SIM["bad_frames"]
+        simulator.SIM["bad_frames"] = 0.08
+        try:
+            res = simulator.race(25, "tape_oval", seed=3)
+        finally:
+            simulator.SIM["bad_frames"] = old
+        self.assertEqual(res["off_track_frames"], 0)
+        self.assertGreater(res["meters"], 1.0)
