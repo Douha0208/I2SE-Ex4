@@ -65,7 +65,7 @@ CFG = {
     "mat_min_sat": 0,       # > 0: the mat must be this colorful (0..255); config.json
     "full_lock_deg": 0,     # > 0: target this far aside (degrees) -> full lock; config.json
     # predictive steering (predict_steer); predict_frames = 0 switches it off. config.json
-    "predict_frames": 0, "yaw_frames": 0, "yaw_gain": 1.0, "bend_slow_deg": 0.0, "accel_pct_s": 0.0, "crawl_duty": 1.0, "decel_pct_s": 0.0, "center_gain": 0.0, "exit_only_yaw": False, "trim_rate": 0.0, "right_scale": 1.0, "crawl_duty_left": 0.0, "bend_ff": 0.0, "bend_ff_from": 40.0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
+    "predict_frames": 0, "yaw_frames": 0, "yaw_gain": 1.0, "bend_slow_deg": 0.0, "accel_pct_s": 0.0, "crawl_duty": 1.0, "decel_pct_s": 0.0, "center_gain": 0.0, "exit_only_yaw": False, "trim_rate": 0.0, "right_scale": 1.0, "edge_lock": 0.0, "edge_lock_left": True, "edge_lock_min": 0.1, "edge_lock_to": 1.0, "crawl_duty_left": 0.0, "bend_ff": 0.0, "bend_ff_from": 40.0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
     "step_cm": 0.0, "cam_height_cm": 4.0, "turn_r_left_cm": 20.0, "turn_r_right_cm": 12.0, "fps": 25.0,
     "expo": 1.0,            # steering curve: >1 = softer small corrections, same full lock (config.json)
     **load()["controller"],
@@ -454,6 +454,18 @@ class Controller:
             # The car turns right much more sharply than left: Doha saw it take too much wheel to
             # the right (26 Dec). Less wheel on gentle right turns only - U-turns still get full lock.
             steer *= CFG["right_scale"]
+        # U-turn: the dashes run sideways and leave the picture at its edge (car faces across the track).
+        # Aim-point steering then gives only 60-70%; the car goes wide and loses the line (26.12, top-left U).
+        # edge_lock > 0: share of the width that counts as 'at the edge'.
+        # Only boosts a turn already going that way (in an S-bend the far end is at the edge too).
+        # Test: the far end of the seen line is at the picture edge and the line crosses at least half the width.
+        if CFG["edge_lock"] > 0 and lane.center_pts and len(lane.center_pts) >= 3:
+            near, far = lane.center_pts[0], lane.center_pts[-1]
+            edge = CFG["edge_lock"] * width
+            if steer > CFG["edge_lock_min"] and far[0] > width - edge and far[0] - near[0] > 0.5 * width:
+                steer = max(steer, CFG["edge_lock_to"])
+            elif CFG["edge_lock_left"] and steer < -CFG["edge_lock_min"] and far[0] < edge and near[0] - far[0] > 0.5 * width:
+                steer = min(steer, -CFG["edge_lock_to"])
         wheel = 50 + 50 * steer
         # Slow down for the bend we SEE coming (the dashes ahead turn), not only for the steering now,
         # and drop the speed at once; after the bend speed up again little by little (accel_pct_s).
