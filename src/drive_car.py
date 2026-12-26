@@ -55,7 +55,13 @@ class Camera:
             # command to the picture was 0.57 s. LOW_DELAY=0 switches this off.
             if os.environ.get("LOW_DELAY", "1") != "0":
                 os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "fflags;nobuffer|flags;low_delay|max_delay;0"
-        self.cap = cv2.VideoCapture(source)
+        # FAST_VIDEO=1: decode with one thread. By default FFmpeg uses one thread per CPU core and holds back
+        # one picture for each: 0.28 s on 8 cores, measured with a local test stream (26 Dec). Off until it is
+        # measured on the car (FAST_VIDEO=1 ./go.sh delay), because less delay changes how the car steers.
+        if not self.is_file and os.environ.get("FAST_VIDEO") == "1":
+            self.cap = cv2.VideoCapture(source, cv2.CAP_FFMPEG, [cv2.CAP_PROP_N_THREADS, 1])
+        else:
+            self.cap = cv2.VideoCapture(source)
         if not self.cap.isOpened():
             raise SystemExit(f"Cannot open the camera / video: {source}\n"
                              "Are you connected to the car's WiFi? Try the URL in VLC.")
@@ -158,6 +164,13 @@ OFF_MAT_FRAMES = 25   # about 1 s
 OFF_MAT_PINK = 0.7    # share of mat color in front of the car, averaged
 
 
+def clock_text(now: float, laps: list) -> str:
+    """The race clock on the live window. laps = race time at the end of every lap."""
+    if not laps:
+        return f"Time {now:.1f} s"
+    return f"Time {now:.1f} s   Laps {len(laps)}   Last {laps[-1] - (laps[-2] if len(laps) > 1 else 0):.1f} s"
+
+
 def drive(cam: Camera, link: CarLink, rec: Recorder, seconds: float, speed_cap: float,
           invert: bool, show: bool, style: str | None = None, view=None, stop=None) -> str:
     """The control loop. Returns why it ended.
@@ -167,6 +180,7 @@ def drive(cam: Camera, link: CarLink, rec: Recorder, seconds: float, speed_cap: 
     last = None                                                  # (lane, wheel, speed) in force
     thumbs = {}                                                  # for stuck(): pictures while driving
     beside = {}                                                  # for off_mat()
+    laps: list = []                                              # race time at every ENTER (start line crossed)
     t_start = time.monotonic()
     while time.monotonic() - t_start < seconds:
         if link.tripped():
@@ -200,9 +214,18 @@ def drive(cam: Camera, link: CarLink, rec: Recorder, seconds: float, speed_cap: 
         if view:
             view(partial(draw_overlay, frame, lane, wheel, speed, ctrl.target), wheel, speed, line_word(lane))
         if show:
-            cv2.imshow("drive_car (SPACE/Q = stop)", draw_overlay(frame, lane, wheel, speed, ctrl.target))
-            if cv2.waitKey(1) & 0xFF in (ord(" "), ord("q"), 27):
+            picture = draw_overlay(frame, lane, wheel, speed, ctrl.target)
+            cv2.putText(picture, clock_text(time.monotonic() - t_start, laps), (12, h - 16),
+                        cv2.FONT_HERSHEY_SIMPLEX, w / 1000, (255, 255, 255), max(1, w // 450), cv2.LINE_AA)
+            cv2.imshow("drive_car (SPACE/Q = stop, ENTER = lap)", picture)
+            pressed = cv2.waitKey(1) & 0xFF
+            if pressed in (ord(" "), ord("q"), 27):
                 return "stopped by key"
+            if pressed in (13, 10, ord("l")):                    # the car just crossed the start line
+                now = time.monotonic() - t_start
+                if now - (laps[-1] if laps else 0) > 3:          # not twice for one crossing
+                    print(f"Lap {len(laps) + 1}: {now - (laps[-1] if laps else 0):.1f} s")
+                    laps.append(now)
     return "time is up"
 
 

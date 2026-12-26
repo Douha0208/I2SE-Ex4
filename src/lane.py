@@ -135,8 +135,9 @@ class Dash:
     cut: bool                   # partly outside the picture: size and direction are unknown
 
 
-def find_dashes(line: np.ndarray, mat: np.ndarray) -> tuple[list[Dash], np.ndarray]:
-    """Return (blobs that can be dashes, mask of the edge lines)."""
+def find_dashes(line: np.ndarray, mat: np.ndarray, max_wide: float = 0.25) -> tuple[list[Dash], np.ndarray]:
+    """Return (blobs that can be dashes, mask of the edge lines).
+    max_wide: a blob wider than this part of the picture is an edge line."""
     hgt, wid = line.shape
     n, labels, stats, cents = cv2.connectedComponentsWithStats(line, connectivity=8)
     dashes, edges = [], np.zeros_like(line)
@@ -155,7 +156,7 @@ def find_dashes(line: np.ndarray, mat: np.ndarray) -> tuple[list[Dash], np.ndarr
         length, width = np.sqrt(12 * np.maximum(val[::-1], 1e-6))                # sides of an equal rectangle
         cut = x <= 1 or x + w >= wid - 1 or y + h >= int(hgt * CFG["roi_bottom"]) - 1
         size_ok = (cut or length >= CFG["dash_len"][0]) and length <= CFG["dash_len"][1] and width <= CFG["dash_max_width"]
-        if not size_ok or w > 0.25 * wid:
+        if not size_ok or w > max_wide * wid:
             if max(w, h) > CFG["edge_size"] * wid:
                 edges[y0:y1, x0:x1][blob > 0] = 255
             continue
@@ -251,9 +252,16 @@ class LaneDetector:
         if scale > 1:
             frame = cv2.resize(frame, (CFG["process_width"], round(frame.shape[0] / scale)),
                                interpolation=cv2.INTER_AREA)
-        dashes, edges = find_dashes(*line_mask(frame, self.style))
+        masks = line_mask(frame, self.style)
+        dashes, edges = find_dashes(*masks)
         fresh = self.missing <= CFG["lost_frames"]
         chain = find_chain(dashes, edges, self.last_chain if fresh else [])
+        if not chain and CFG["wide_dash"] > 0:
+            # In a U-turn the car stands across the road: a close dash then fills up to 1/3 of the picture
+            # and was taken for an edge line, so the car stopped with the dashes in full view (26 Dec, 5 drives).
+            # Second look, only when the normal one found nothing.
+            dashes, edges = find_dashes(*masks, max_wide=CFG["wide_dash"])
+            chain = find_chain(dashes, edges, self.last_chain if fresh else [])
         if chain:
             self.last_chain = [(int(d.px[0]), int(d.px[1])) for d in chain]
             self.missing = 0
@@ -362,6 +370,8 @@ class Controller:
         self.bend_frames = 0                         # frames in a row of hard steering (a real bend)
         self.exit_cap: float | None = None           # speed cap that rises slowly after a bend (exit_accel)
         self.trim = 0.0                              # learned steering offset (the car's own pull)                             # for crawl_duty: drive / coast in a sharp bend
+        self.turns: list[float] = []                 # wheel of the last frames with the line in view (hold_turn_s)
+        self.held = 0                                # frames in a row that we finish a turn without the line
         self.bad = 0                                 # frames in a row with a target at the very bottom
         self.sent: list = []                         # last commands (wheel, speed), for predict_steer
 
@@ -387,8 +397,28 @@ class Controller:
             yaw += speed / 100 * CFG["cms_at_100"] * u / (CFG["turn_r_left_cm"] if u < 0 else CFG["turn_r_right_cm"]) * dt
         return math.degrees(yaw) * CFG["yaw_gain"]
 
+    def hold_turn(self) -> float | None:
+        """The line left the picture in the middle of a real turn: go on turning, slowly, for hold_turn_s at
+        most, until the line is seen again. None = no real turn, or long enough: brake and stop as usual."""
+        t = self.turns
+        if len(t) < 10 or self.held >= CFG["hold_turn_s"] * CFG["fps"]:
+            return None
+        side = 1 if t[-1] > 50 else -1
+        if min(side * (w - 50) for w in t) < CFG["hold_turn_min"]:       # all the last 10 frames, same side
+            return None
+        self.held += 1
+        return 50 + side * max(side * (w - 50) for w in t)
+
     def _update(self, lane: LaneResult, width: int, height: int) -> tuple[int, int]:
         if self.gave_up or lane.age > 0 or not lane.ok:
+            if not self.gave_up and (turn := self.hold_turn()) is not None:
+                self.wheel, self.target = turn, None
+                self.speed = float(CFG["speed_min"])
+                self.crawl += CFG["crawl_duty"]
+                if self.crawl < 1.0:
+                    return round(self.wheel), 0
+                self.crawl -= 1.0
+                return round(self.wheel), round(self.speed)
             # We do not see the line NOW, so the last line is old news: brake from the first
             # missing frame and ease the wheel back to straight (holding a hard turn drove the
             # car off the mat on the pink track). Lost for longer than lost_frames -> full stop,
@@ -400,6 +430,7 @@ class Controller:
             self.target = None
             return round(self.wheel), round(self.speed)
 
+        self.held = 0
         yaw = self.coming_yaw()
         bend = line_bend(lane.center_pts, width, height)
         if CFG["exit_only_yaw"] and bend * yaw > 0:
@@ -477,6 +508,7 @@ class Controller:
         speed = CFG["speed_max"] - (CFG["speed_max"] - CFG["speed_min"]) * slow
         k = CFG["smooth"]
         self.wheel = k * self.wheel + (1 - k) * wheel
+        self.turns = (self.turns + [self.wheel])[-10:]
         if CFG["accel_pct_s"] > 0:
             start = max(self.speed, CFG["speed_min"])            # from standing: begin slowly
             down = start - CFG["decel_pct_s"] / CFG["fps"] if CFG["decel_pct_s"] > 0 else -1e9

@@ -206,6 +206,13 @@ class OffMatTest(unittest.TestCase):
         self.assertFalse(any(drive_car.off_mat(mem, self.picture(0.0), 20) for _ in range(60)))
 
 
+class ClockTest(unittest.TestCase):
+    def test_laps_on_the_live_window(self):
+        from drive_car import clock_text
+        self.assertEqual(clock_text(12.34, []), "Time 12.3 s")
+        self.assertEqual(clock_text(90, [40.0, 75.5]), "Time 90.0 s   Laps 2   Last 35.5 s")
+
+
 class BadFramesTest(unittest.TestCase):
     """Lecture 15.11: ruin ~8% of the pictures (black / blurred) - the car must still stay in its lane."""
 

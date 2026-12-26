@@ -88,6 +88,47 @@ class LostLineTest(unittest.TestCase):
         self.assertEqual(ctrl.update(det.detect(blank), 848, 478), (50, 0))
 
 
+class UTurnTest(unittest.TestCase):
+    """26 Dec: the car stopped in the middle of U-turns."""
+
+    def lost_after(self, wheel, frames):
+        ctrl = Controller()
+        ctrl.wheel, ctrl.turns = wheel, [wheel] * 10
+        return ctrl, [ctrl.update(LaneResult([], [], False, 20), 848, 478) for _ in range(frames)]
+
+    def test_finishes_the_turn_when_the_line_leaves_the_picture_then_stops(self):
+        limit = round(CFG["hold_turn_s"] * CFG["fps"])
+        ctrl, sent = self.lost_after(85.0, limit + 30)
+        self.assertTrue(all(w == 85 for w, _ in sent[:limit]))
+        self.assertTrue(any(v > 0 for _, v in sent[:limit]))
+        self.assertTrue(all(v <= CFG["speed_min"] for _, v in sent))
+        self.assertTrue(all(v == 0 for _, v in sent[limit:]))      # never drives on blind for longer
+        self.assertTrue(ctrl.gave_up)
+
+    def test_no_blind_driving_on_a_straight(self):
+        self.assertTrue(all(v == 0 for _, v in self.lost_after(55.0, 10)[1]))
+
+    def test_follows_the_line_again_after_the_turn(self):
+        ctrl, _ = self.lost_after(85.0, 10)
+        for _ in range(20):
+            ctrl.update(LaneResult(LINE, [], True, 0), 848, 478)
+        self.assertFalse(ctrl.gave_up)
+        self.assertGreater(ctrl.speed, 0)
+
+    def test_sees_long_dashes_when_the_car_stands_across_the_road(self):
+        img = np.full((478, 848, 3), (190, 100, 220), np.uint8)    # pink mat, dashes as in race 093355
+        for a, b in (((150, 440), (360, 412)), ((466, 415), (685, 402)), ((780, 394), (847, 386))):
+            cv2.line(img, a, b, (40, 20, 40), 9)
+        keep = CFG["wide_dash"]
+        try:
+            CFG["wide_dash"] = 0
+            self.assertFalse(LaneDetector("white").detect(img).ok)
+            CFG["wide_dash"] = keep
+            self.assertEqual(len(LaneDetector("white").detect(img).center_pts), 3)
+        finally:
+            CFG["wide_dash"] = keep
+
+
 class BigImageTest(unittest.TestCase):
     def test_same_answer_for_any_camera_resolution(self):
         for index in (30, 300, 500):
