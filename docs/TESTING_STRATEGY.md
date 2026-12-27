@@ -9,9 +9,9 @@ the slowest and most dangerous test. **A result only counts for the level where 
 | 2. Real videos | Is it the **right** line? | `evaluate_lane.py`: 84 hand-labelled frames + 24 without a track | done, see README |
 | 3. Simulator | Does it stay on the road, for many settings and a worse car? | `benchmark.py`, `train.py` | done with guessed car numbers; repeat after measuring |
 | 4. Computer without a car | Does the whole program work, live camera and phone included? | pretend car in the tests, `fake_car.py` | done, Linux and Windows |
-| 5. Car, wheels in the air | Does it steer the right way and **stop**? | [checklist](WINDOWS_HARDWARE_TEST.md), parts C-D | passed on 24 December 2026 (Windows laptop), see [HANDOFF.md](HANDOFF.md) |
+| 5. Car, wheels in the air | Does it steer the right way and **stop**? | [checklist](WINDOWS_HARDWARE_TEST.md), parts C-D | passed on 24 December 2026 (Windows laptop), see [HANDOFF_24DEC.md](HANDOFF_24DEC.md) |
 | 6. Car on the floor | Speed, turning circle, delay | checklist, part E | **waiting for the team** |
-| 7. Track | One lap in 60 s, no wheel outside | [HANDOFF.md](HANDOFF.md) | look-only recording done, **driving not started** |
+| 7. Track | One lap in 60 s, no wheel outside | [HANDOFF.md](HANDOFF.md) | one full lap on 26 December 2026, about a minute, **but it left the lane in the U-turns** |
 
 We go to the next level only when the one before is OK.
 

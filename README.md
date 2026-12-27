@@ -2,7 +2,7 @@
 
 Intro to Software Engineering (I2SE) – Exercise 4.
 
-> **Branch `race-pink-track`:** settings for the pink track, 24 December 2026. **Start with [docs/HANDOFF.md](docs/HANDOFF.md).**
+> **Branch `race-pink-track`:** the version that drives the real car. **Start with [docs/HANDOFF.md](docs/HANDOFF.md)** (status on 27 December 2026: what is ready, what is missing).
 > The course-video scores below were measured with the earlier settings (branch `m4-web-app`).
 
 ## Problem
@@ -197,7 +197,8 @@ tests/                automatic tests
 docs/SRS.md           Software Requirements Specification
 docs/WINDOWS_HARDWARE_TEST.md  part A: install, check and measure the car
 docs/TRACK_DAY.md     part B: exact commands for the track
-docs/HANDOFF.md       status, measurements, next steps at the track
+docs/HANDOFF.md       status, what is missing, next steps
+docs/HANDOFF_24DEC.md older handoff: installation, all commands, detailed measurements
 docs/PHONE_APP.md     how to use the phone app
 docs/SIMULATION_REVIEW.md  which simulators exist, why we built our own
 docs/TESTING_STRATEGY.md   what is tested, how, and what is still open

@@ -2,7 +2,7 @@
 
 | # | What was said (date) | Status in this project |
 |---|---|---|
-| 1 | Goal: at least **1 lap per minute without leaving the lane**, and at least as good as when you drive it yourself (6.12, 9.12) | Main open item: the top-left U-turn on the pink mat |
+| 1 | Goal: at least **1 lap per minute without leaving the lane**, and at least as good as when you drive it yourself (6.12, 9.12) | Main open item: one full lap driven on 26.12 in about a minute, but it left the lane in the U-turns |
 | 2 | Reverse is **allowed, not required**; recommended to get out of trouble (6.12) | Not used. Car stops when it leaves the mat |
 | 3 | Steering gain may differ per side and per speed (6.12, 13.12) | `right_scale`, left boost (`turn_r_left/right`), slow-in-bends |
 | 4 | Look at a point on the dashed line (about 1/3 up the picture); steer by how far it is left/right; slow down when the line is not straight (4.11, 11.11) | `lane.py`: aim point + `bend_slow_deg`, `speed_min/max`, `accel/decel` |
@@ -16,7 +16,7 @@
 | 12 | The video module must work the same on **simulator video and real video** (11.11) | Same `LaneDetector` in `simulator.py`, `drive_car.py` and `process_video.py` |
 | 13 | **Separate UI from logic** (28.10, 6.12) | `lane.py` = logic, `web_app.py` / overlay = view |
 | 14 | Testing strategy, tests that also run the simulator, acceptance tests when code changes (6.12, 11.11) | `docs/TESTING_STRATEGY.md`, 88 tests (`./go.sh test`) |
-| 15 | Work with **GitHub issues / pull requests**, not only commits (6.12, 9.12) | To do: open issues for the open items below |
+| 15 | Work with **GitHub issues / pull requests**, not only commits (6.12, 9.12) | Issues 1 to 3 are open for the items below |
 | 16 | Short README with a **demo video (< 1 min)**, SRS, results (4.11, 11.11) | README + `docs/SRS.md`; demo video still to record |
 | 17 | Race boards: white (or pink) board up to **A0 (about 1 m x 0.7 m)**, marker lines, dashed middle, a start line; two sides, one easy one harder; too-sharp turns will be widened (6.12, 13.12) | Detector supports white **and** pink boards (`style: white`; the off-mat check only arms on a colored mat) |
 | 18 | Dates: rehearsal Sun 27.12, 17:00 to 20:00, final Mon 28.12, building 58, floor 3 (20.12) | Final on Mon 28.12 is the one that counts |
@@ -26,4 +26,3 @@
 1. One full lap under 60 s on a board (pink mat: the top-left U-turn).
 2. Record at least 5 runs (original + overlay + CSV, already saved automatically) and a < 1 min demo video.
 3. Test the phone app stopping the real car.
-4. Open GitHub issues for 1 to 3.

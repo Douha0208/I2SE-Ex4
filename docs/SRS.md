@@ -85,7 +85,7 @@ Students (not only CS) running a race – the system must be simple to install a
 4. All race artifacts (videos + CSV) are stored and linked in the README.
 
 ## 6. How each requirement is checked
-"Computer" = automatic tests and simulator, without the car. Real car so far: steering, stops (wheels in the air) and camera, see [HANDOFF.md](HANDOFF.md). It has not driven by itself yet.
+"Computer" = automatic tests and simulator, without the car. Real car so far: steering, stops (wheels in the air) and camera, see [HANDOFF.md](HANDOFF.md). It drove one full lap by itself on 26 December 2026, but left the lane in the U-turns.
 
 | Requirement | Checked by | Status |
 |---|---|---|

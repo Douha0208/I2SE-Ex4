@@ -59,7 +59,7 @@ case "$cmd" in
     need_car; need_window; $PY src/drive_car.py --show --seconds "$1" --max-speed "$2" "${@:3}" ;;
   phone)
     if [ -x "$NETSH" ]; then
-      echo "WSL: the address printed below may not work from the phone. See 'Phone app' in docs/HANDOFF.md."
+      echo "WSL: the address printed below may not work from the phone. See 'Phone app' in docs/HANDOFF_24DEC.md."
       echo "Addresses of this computer in Windows:"; "${NETSH%netsh.exe}ipconfig.exe" | grep -a IPv4
     fi
     need_car; $PY src/web_app.py "$@" ;;
