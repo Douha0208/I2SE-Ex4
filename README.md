@@ -207,6 +207,7 @@ src/train.py          searches better controller settings
 src/review_run.py     after a real run: recording valid? numbers, hints, list of runs
 src/web_app.py        the phone app (server), web_page.html is its page
 src/fake_car.py       pretend to be the car (prints the commands) for testing
+src/test_wheels.py    turn the wheels by hand with the keyboard, car lifted (Linux/WSL)
 go.sh, go.bat         short commands for the track (Ubuntu/WSL, Windows)
 config.json           all settings to tune on the car / track
 tests/                automatic tests

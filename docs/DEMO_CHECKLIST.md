@@ -25,9 +25,18 @@ Car, car charger and cable, laptop charger, phone, **USB data cable**, a second 
 ```
 Push the car by hand once around. The **yellow line must lie on the dashes everywhere**.
 - The car stops at "not on the mat", or the line jumps: note where, and move the board out of the reflection.
-- The dashes are much closer together or farther apart than on our mat (5.8 cm from one start to the next)? The line may not be found.
-  Measure them: new `controller.dash_step` = that distance / 3 cm. Save the old file first: `cp config.json config_frozen.json`.
-  This is the **only** number we change for a board, and only if the line is not found. Go back: `cp config_frozen.json config.json`.
+- The line is not found at all, and the dashes are much closer together or farther apart than on our mat (5.8 cm from the start of one dash to
+  the start of the next)? Only then tell the program the new distance D in cm. **We have not tried this on the car**, so look again before driving:
+```bash
+cp config.json config_frozen.json
+```
+```bash
+./go.sh set controller.dash_step X measured
+```
+```bash
+./go.sh set controller.step_cm D measured
+```
+  X = 1.7 * D / 5.8 (example: D = 7 cm gives X = 2.05). Back to our settings: `cp config_frozen.json config.json`.
 
 ## The race
 1. Car on a dash, pointing along it. A person next to the car, a second one films from above, without a break, from start to end.
@@ -59,7 +68,7 @@ STOP tests with the wheels in the air have passed.
 1. **Problem:** one lap in a minute, only from the camera, nobody steers.
 2. **How:** camera, find the dashed line, pick a point ahead, wheel and speed, send it 20 times a second. A separate process stops the car if anything hangs.
 3. **Trained and tested:** simulator with measured car numbers, benchmark of 10 races, labelled real pictures, 103 tests, every run recorded.
-4. **Result:** on our mat about 47 s and 40 s with the same settings, no clear line crossing. Before that, 5 laps that left the lane, and what we changed.
+4. **Result:** on our mat about 47 s and 40 s with the same settings, no clear line crossing. Before that, 6 laps that left the lane, and what we changed.
 5. **Limits:** half a second of delay, wide left turns, the dark mat.
 
 **Be ready for a small change:** all numbers are in `config.json`; the steering is `Controller.update` in `src/lane.py`; the line is `LaneDetector.detect`.
