@@ -62,6 +62,10 @@ case "$cmd" in
     echo "RACE: 60 seconds, highest speed 50%. Click the camera window: ENTER = start line crossed, SPACE = stop."
     FAST_VIDEO=1 $PY src/drive_car.py --show --seconds 60 --max-speed 50 "$@"
     echo "Now write down what you SAW:  ./go.sh review --laps N --off N --note \"...\"" ;;
+  general)                                            # unknown track: config_general.json; the speed is the limit in %
+    need_car; need_window
+    echo "GENERAL controller: 60 seconds, highest speed ${1:-30}%. Click the camera window: ENTER = start line crossed, SPACE = stop."
+    I2SE_CONFIG=config_general.json FAST_VIDEO=1 $PY src/drive_car.py --show --seconds 60 --max-speed "${1:-30}" "${@:2}" ;;
   phone)
     if [ -x "$NETSH" ]; then
       echo "WSL: the address printed below may not work from the phone. See 'Phone app' in docs/HANDOFF_24DEC.md."
@@ -73,5 +77,5 @@ case "$cmd" in
   config) $PY src/config.py ;;
   test) $PY -m unittest discover -s tests ;;
   *) echo "Use: ./go.sh check | window | steering | stops | wifilost | throttle | straight | delay | pulse ..."
-     echo "              race | look SECONDS | drive SECONDS SPEED | phone | review ... | set NAME VALUE | ready | config | test"; exit 1 ;;
+     echo "              race | general SPEED | look SECONDS | drive SECONDS SPEED | phone | review ... | set NAME VALUE | ready | config | test"; exit 1 ;;
 esac

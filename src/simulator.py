@@ -29,7 +29,8 @@ import cv2
 import numpy as np
 
 from config import load
-from lane import CFG, Controller, LaneDetector, draw_overlay
+from lane import CFG, LaneDetector, draw_overlay
+from path_controller import make_controller
 from recorder import line_word
 
 # ------------------------------------------------------------------ settings --
@@ -210,7 +211,7 @@ def race(seconds: float, track_name: str, out_dir: Path | None = None, show: boo
     x0, y0 = track.center[0] + start_off_cm * track.normal[0]
     room = SIM["road_half_cm"] - SIM["car_width_cm"] / 2         # farther from the middle = a wheel is off
     car = Car(x0, y0, math.atan2(track.tangent[0][1], track.tangent[0][0]))
-    det, ctrl = LaneDetector(), Controller()
+    det, ctrl = LaneDetector(), make_controller(max_speed)
     fps, w, h = SIM["fps"], SIM["width"], SIM["height"]
     dt = 1 / fps
     pending = [(50, 0)] * SIM["delay_frames"]                   # commands still "in the air"

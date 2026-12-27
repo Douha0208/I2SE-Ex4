@@ -37,7 +37,8 @@ import numpy as np
 
 from car_link import CAR, CarLink, to_car_bytes
 from config import CONFIG_FILE, load, not_ready
-from lane import CFG, Controller, LaneDetector, draw_overlay
+from lane import CFG, LaneDetector, draw_overlay
+from path_controller import make_controller
 from recorder import Recorder, line_word
 
 WARM_UP_S = 2.0                                 # look at the live stream this long before driving
@@ -179,7 +180,7 @@ def drive(cam: Camera, link: CarLink, rec: Recorder, seconds: float, speed_cap: 
     """The control loop. Returns why it ended.
     For the web app: view(make_picture, wheel, speed, line) is told about every used frame;
     stop() is asked all the time and returns a reason to stop, or an empty string."""
-    det, ctrl = LaneDetector(style), Controller()
+    det, ctrl = LaneDetector(style), make_controller(speed_cap)
     last = None                                                  # (lane, wheel, speed) in force
     thumbs = {}                                                  # for stuck(): pictures while driving
     beside = {}                                                  # for off_mat()
@@ -244,7 +245,7 @@ def run_car(source: str, car_ip: str, port: int, seconds: float, max_speed: floa
     cam = Camera(source)
     run_dir = Path(out_dir) / time.strftime("race_%Y%m%d_%H%M%S")
     run_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copy(CONFIG_FILE, run_dir)                            # remember the settings of this run
+    shutil.copy(CONFIG_FILE, run_dir / "config.json")                            # remember the settings of this run
     link = CarLink(car_ip, port, dry_run)
     rec, reason, t0 = None, "error", time.monotonic()
     try:

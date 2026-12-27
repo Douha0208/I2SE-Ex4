@@ -8,11 +8,13 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
-CONFIG_FILE = Path(__file__).resolve().parent.parent / "config.json"
+# I2SE_CONFIG=config_general.json chooses another settings file (go.sh general); normally config.json
+CONFIG_FILE = Path(__file__).resolve().parent.parent / os.environ.get("I2SE_CONFIG", "config.json")
 SOURCES = ("measured", "estimated", "starter", "chosen")
 
 
