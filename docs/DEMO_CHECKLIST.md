@@ -3,7 +3,7 @@
 Building 58, floor 3. **Check the exact hour on Moodle.** Without coming there is no grade.
 
 ## Tonight
-- [ ] Car, laptop and phone fully charged. Do not test with a weak battery: the car gets slow or stops.
+- [ ] Car, laptop and phone **fully** charged; our slow race was about 30 minutes after an empty battery. Do not test with a weak battery: the car gets slow or stops.
 - [ ] `git status` clean, `./go.sh test` all OK. **No changes to the driving after that.**
 - [ ] Demo video on the laptop **and** on a USB stick: `docs/demo_video.mp4`.
 - [ ] Both team members can explain the page "What we say" below.
@@ -52,7 +52,7 @@ cp config.json config_frozen.json
 
 ## The phone (required)
 Open the page over USB ([PHONE_APP.md](PHONE_APP.md)). Show: Look only with the live line, then the simulator. The phone's
-stops passed with the wheels in the air (27 December). DRIVE from the phone in class only if a full race from the phone worked before.
+stops passed with the wheels in the air (27 December). DRIVE from the phone in class only if a full lap from the phone worked before. Set the highest speed to **50**.
 
 ## If something fails
 | Problem | Do |

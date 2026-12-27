@@ -11,8 +11,8 @@ the slowest and most dangerous test. **A result only counts for the level where 
 | 4. Computer without a car | Does the whole program work, live camera and phone included? | pretend car in the tests, `fake_car.py` | done, Linux and Windows |
 | 5. Car, wheels in the air | Does it steer the right way and **stop**? | [checklist](WINDOWS_HARDWARE_TEST.md), parts C-D | passed on 24 December 2026 (Windows laptop), see [HANDOFF_24DEC.md](HANDOFF_24DEC.md) |
 | 6. Car on the floor | Speed, turning circle, delay | checklist, part E | done on 25 December 2026, see [HANDOFF_24DEC.md](HANDOFF_24DEC.md) 6b |
-| 7. Track | One lap in 60 s, no wheel outside | `./go.sh race`, filmed from above | practice mat: 2 of 2 good laps with the frozen settings (27 December); **race board open** |
-| 8. Phone and real car | STOP, lost phone, lost WiFi | wheels in the air first, [PHONE_APP.md](PHONE_APP.md) | 27 December, wheels in the air: STOP, USB cable out and car WiFi lost all stopped the wheels (seen by the team, one recorded run each, times not measured). **Race on the track from the phone: open** |
+| 7. Track | One lap in 60 s, no wheel outside | `./go.sh race`, filmed from above | practice mat: 2 of 3 good laps with the frozen settings (the third with a lower speed limit) (27 December); **race board open** |
+| 8. Phone and real car | STOP, lost phone, lost WiFi | wheels in the air first, [PHONE_APP.md](PHONE_APP.md) | 27 December, wheels in the air: STOP, USB cable out and car WiFi lost all stopped the wheels (seen by the team, one recorded run each, times not measured). 60 s race from the phone: started and stopped correctly, about 90% of a lap. **Full lap from the phone: open** |
 
 We go to the next level only when the one before is OK.
 

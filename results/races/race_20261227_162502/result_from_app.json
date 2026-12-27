@@ -1,0 +1,19 @@
+{
+  "seconds": 59.9,
+  "line_seen_percent": 94.0,
+  "longest_unseen_frames": 90,
+  "mean_speed": 14,
+  "full_steering_percent": 34.7,
+  "wheel_zigzag": 1.9,
+  "laps": 5.0,
+  "off": 0,
+  "note": "",
+  "recording": "different lengths: CSV 1492, original 1491, overlay 1491",
+  "lap_times_s": [
+    6.6,
+    9.5,
+    9.8,
+    10.5,
+    9.9
+  ]
+}

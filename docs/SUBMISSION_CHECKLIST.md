@@ -20,7 +20,8 @@ Based on the official assignment document. State: 27 December 2026.
 ### Simple for every student
 - [x] Simple web app for the smartphone (requirement 2). On a real phone over USB: live camera and simulator work.
 - [x] Start and stop the **real car** from the phone, wheels in the air (see B).
-- [ ] A full 60-second race on the track, started from the phone: **pending**.
+- [x] A 60-second race on our mat, started from the phone: drove alone and stopped by itself.
+- [ ] A **full lap** started from the phone: **pending** (first try: about 90% of a lap, slow car).
 - [x] KISS: short commands, and a [README](../README.md) for beginners.
 
 ### The 11 tasks
@@ -34,7 +35,7 @@ Based on the official assignment document. State: 27 December 2026.
 | 6 | Overlay: lane center, wheel, speed | done | `src/process_video.py`; the dark mat is not reliable (9 of 12 pictures right) |
 | 7 | Training and benchmark, simulator and real videos | done | [README](../README.md#training-and-benchmark) |
 | 8 | Testing strategy | done | [TESTING_STRATEGY.md](TESTING_STRATEGY.md) |
-| 9 | Set of races: original, overlay, CSV with time, frame, wheel, speed at the video's frame rate | recorded and checked, 10 long runs; **giving the videos to the staff is pending** | [results](../results/README.md) |
+| 9 | Set of races: original, overlay, CSV with time, frame, wheel, speed at the video's frame rate | recorded and checked, 11 long runs; **giving the videos to the staff is pending** | [results](../results/README.md) |
 | 10 | Well-recorded demo in class | **pending** | [DEMO_CHECKLIST.md](DEMO_CHECKLIST.md) |
 | 11 | Conclusion with a short description of the results | written; **add the class result** | [README](../README.md#conclusion) |
 
@@ -44,7 +45,7 @@ Done on 27 December 2026, seen by the team, one recorded run each. **The stoppin
 - [x] STOP on the phone: the wheels stopped.
 - [x] USB cable pulled out: the wheels stopped.
 - [x] Laptop disconnected from the car's WiFi: the wheels stopped.
-- [ ] Next: one race on the track started from the phone.
+- [x] After that: one race on the track started from the phone (about 90% of a lap).
 
 If the phone race does not work in class: race with `./go.sh race`, show the live camera and the simulator on the phone, and say openly what is not tested.
 

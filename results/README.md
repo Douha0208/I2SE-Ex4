@@ -1,6 +1,6 @@
 # Our real races, 27 December 2026
 
-Pink practice mat, 70 x 100 cm, about 3.1 m per lap, standing start, nobody steers. All ten runs longer than 25 s are listed, also the bad ones.
+Pink practice mat, 70 x 100 cm, about 3.1 m per lap, standing start, nobody steers. All eleven runs longer than 25 s are listed, also the bad ones.
 
 | Run | Recorded | Pictures | First lap | Lane, judged from the phone video |
 |---|---|---|---|---|
@@ -14,8 +14,9 @@ Pink practice mat, 70 x 100 cm, about 3.1 m per lap, standing start, nobody stee
 | [135404](races/race_20261227_135404) | 46.3 s | 1158 | no full lap | stopped by itself: window light was taken for "not on the mat" (repaired) |
 | **[141159](races/race_20261227_141159)** | 69.6 s | 1741 | **about 47 s** | **no clear crossing; a rear wheel may touch the inner line at the second U-turn** |
 | **[142716](races/race_20261227_142716)** | 46.4 s | 1162 | **about 40 s** | **no crossing seen; closest about 2-4 mm (estimate)** |
+| [162502](races/race_20261227_162502) | 59.9 s | 1492 | **no full lap**: about 90% in 60 s | started from the phone; not filmed from outside, so the wheels were not judged |
 
-The last two used the same, now frozen settings. The settings changed between the earlier runs.
+The last three used the same, now frozen settings, but in 162502 the speed never went above 25% (see below). The settings changed between the earlier runs.
 
 ## What is in a race folder
 | File | Here in Git | Content |
@@ -30,8 +31,18 @@ The last two used the same, now frozen settings. The settings changed between th
 The videos (about 870 MB) are kept next to the repository in `submission/races`, with a list of check sums. The original
 videos show the room and people at home, so they are given only to the course staff.
 
+## The race started from the phone (162502)
+- **Worked:** started from the phone, drove alone, and stopped by itself after 60 s.
+- **No full lap.** The car's camera never shows the start picture again. At the end the car is at the beginning of the last bend. The two good runs
+  were at this place after about 36 s (of 40) and 43 s (of 47). At this pace a lap would have taken about 65-67 s (estimate).
+- **The 5 laps typed into the app are not laps.** The markers are 7-10 s apart. The original entry is kept in `result_from_app.json`.
+- **Why slower?** (1) The speed was never above exactly 25%, the good runs reached 48-49%, so the slider "Highest speed" was very probably at 25
+  and not 50 (the app does not store it). (2) That is the smaller part: for the same motor commands the car also moved about 1.6 times slower than in 142716.
+  The battery had been empty about half an hour before, so a weak battery is likely, but it was not measured.
+- **Lane:** in the car's camera it followed the dashes to the end. This does not show if a wheel touched a side line.
+
 ## Is every recording complete?
-`python src/check_recording.py <folder>` really decodes both videos and counts. All 30 recordings of 27 December are **VALID**:
+`python src/check_recording.py <folder>` really decodes both videos and counts. All 31 recordings of 27 December are **VALID**:
 the number of pictures in `original.mp4`, in `overlay.mp4` and rows in `controls.csv` is the same, so row N belongs to picture N.
 The video length differs from the real time by at most 2.5%, because the camera does not send exactly evenly; **use the `time` column for exact times.**
 A picture that the controller skipped to stay up to date is still recorded, with `processed` = 0.

@@ -171,7 +171,7 @@ turns less and reacts later. The simulator found problems early; the last tuning
 `overlay.mp4` and the CSV, change **one** thing, replay it on the old recordings, drive again.
 
 ## Results on the real car
-Practice mat 70 x 100 cm, one lap about 3.1 m, standing start, 27 December 2026. All ten long runs, good and bad:
+Practice mat 70 x 100 cm, one lap about 3.1 m, standing start, 27 December 2026. All eleven long runs, good and bad:
 
 | Run | First lap | Lane, judged from the phone video |
 |---|---|---|
@@ -185,9 +185,10 @@ Practice mat 70 x 100 cm, one lap about 3.1 m, standing start, 27 December 2026.
 | 135404 | no full lap | stopped by itself: window light was taken for "not on the mat" (repaired) |
 | **141159** | **about 47 s** | **no clear crossing; a rear wheel may touch the inner line at the second U-turn** |
 | **142716** | **about 40 s** | **no crossing seen; closest about 2-4 mm from the inner line (estimate)** |
+| 162502 | no full lap: about 90% in 60 s | started from the phone; speed at most 25%, probably a weak battery; not filmed from outside |
 
-Lap times are read from the car's camera and the CSV (about +-1 s), not from a stopwatch. Only the last two runs used the
-frozen settings: **2 good laps of 2; our goal is 4 of 5.** Files and checks: [results/README.md](results/README.md).
+Lap times are read from the car's camera and the CSV (about +-1 s), not from a stopwatch. Only the last three runs used the
+frozen settings: **2 good laps of 3; our goal is 4 of 5.** (The third had a lower speed limit.) Files and checks: [results/README.md](results/README.md).
 
 ## Repository layout
 ```
@@ -239,11 +240,11 @@ tools/                small programs we used to compare controller versions
 | 6 | Overlay with lane center, wheel and speed on real video | done, white and pink boards; dark mat not reliable |
 | 7 | Training and benchmark, simulator and real videos | done, results above |
 | 8 | Testing strategy | done, [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) |
-| 9 | Recorded races: original, overlay, CSV | done, 10 long runs; more with the frozen settings are planned |
+| 9 | Recorded races: original, overlay, CSV | done, 11 long runs; more with the frozen settings are planned |
 | 10 | Recorded demo in class | **open**: 28 December 2026; backup video ready |
 | 11 | Conclusion | below; will be completed after the demo |
 | – | One lap under 60 s in the lane | reached on our practice mat (about 40 s); **open on a race board** |
-| – | Smartphone web app | works on a real phone over USB (live camera and simulator); with the wheels in the air the car stopped after STOP, after the USB cable was pulled out, and after the car's WiFi was lost; **a race on the track started from the phone is pending** |
+| – | Smartphone web app | works on a real phone over USB (live camera and simulator); with the wheels in the air the car stopped after STOP, after the USB cable was pulled out, and after the car's WiFi was lost; a 60 s race from the phone ran and stopped by itself, but was too slow for a full lap: **a full lap from the phone is pending** |
 
 ## Conclusion
 - **It works on our mat:** a simple method without deep learning drove two laps in a row under 60 s, without a clear line crossing.
@@ -251,6 +252,6 @@ tools/                small programs we used to compare controller versions
   moment helped more than a better steering formula.
 - **The car decides the path.** It turns right much tighter than left, so it must enter a U-turn from the outer side.
 - **A good simulator lap is no proof.** Our first simulator turned too well. Measuring the car made it useful.
-- **Not shown yet:** 4 good laps in 5 tries, a lap on a race board, a full race started from the phone. **Not good enough:** the dark mat.
+- **Not shown yet:** 4 good laps in 5 tries, a lap on a race board, a full lap started from the phone. **Not good enough:** the dark mat.
 
 We used an AI assistant (Claude) for code and documents; its commits are marked. The car tests and measurements are our own.

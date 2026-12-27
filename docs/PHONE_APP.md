@@ -38,7 +38,8 @@ FAST_VIDEO=1 ./go.sh phone
    **not** `172.16.11.x` (car), `172.18.x.x` (WSL) or `192.168.56.1` (VirtualBox). It can change every time.
 5. Phone browser: `http://THAT-ADDRESS:8000`
 6. First **Look only**: is the yellow line right? Then **DRIVE**: time **60 s**, highest speed **50** (the page starts at 40).
-7. Press **LAP finished** at every lap. At the end type in the laps and how often a wheel left the lane, and save. The Start form comes back only after saving.
+   **Read the number again before Start: it must say 50 %.** At 25% our car did not finish a lap in 60 s.
+7. Press **LAP finished** only when the car is back at the **start position**, not after a bend. At the end type in the laps and how often a wheel left the lane, and save. The Start form comes back only after saving.
 
 **No new address after switching tethering on?** Switch tethering off, pull the cable out, wait 10 seconds, use the same USB port, switch it on again.
 The first time, Windows installs the driver and may need this. Bluetooth tethering is the second choice; we did not test it.

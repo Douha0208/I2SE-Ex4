@@ -30,5 +30,5 @@ results). All others, and the video length, the issues and the 8% bad pictures, 
 ## Open items before the race
 1. One full lap under 60 s on a **race board** (done on our own mat).
 2. At least 3 more runs with the frozen settings (goal: 4 good laps of 5).
-3. A full race started from the phone (its stops passed with the wheels in the air, 27.12).
+3. A full lap started from the phone; first try about 90% of a lap (its stops passed with the wheels in the air, 27.12).
 4. A filmed demo in class.
