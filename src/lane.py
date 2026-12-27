@@ -65,7 +65,7 @@ CFG = {
     "mat_min_sat": 0,       # > 0: the mat must be this colorful (0..255); config.json
     "full_lock_deg": 0,     # > 0: target this far aside (degrees) -> full lock; config.json
     # predictive steering (predict_steer); predict_frames = 0 switches it off. config.json
-    "predict_frames": 0, "yaw_frames": 0, "yaw_gain": 1.0, "bend_slow_deg": 0.0, "accel_pct_s": 0.0, "crawl_duty": 1.0, "decel_pct_s": 0.0, "center_gain": 0.0, "exit_only_yaw": False, "trim_rate": 0.0, "right_scale": 1.0, "exit_accel": 0.0, "exit_slow": 0.4, "edge_lock": 0.0, "edge_lock_left": True, "edge_lock_min": 0.1, "edge_lock_to": 1.0, "crawl_duty_left": 0.0, "bend_ff": 0.0, "bend_ff_from": 40.0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
+    "predict_frames": 0, "yaw_frames": 0, "yaw_gain": 1.0, "bend_slow_deg": 0.0, "accel_pct_s": 0.0, "crawl_duty": 1.0, "decel_pct_s": 0.0, "center_gain": 0.0, "exit_only_yaw": False, "trim_rate": 0.0, "right_scale": 1.0, "exit_accel": 0.0, "exit_slow": 0.4, "u_room": 1.0, "u_way_deg": 30.0, "u_wait_max": 1.0, "u_wait_frames_next": 0, "u_see_deg": 0.0, "u_wait_frames": 0, "u_duty": 0.0, "exit_accel_next": 0.0, "u_turn_deg_next": 0.0, "inside_cm": 0.0, "inside_gain": 0.25, "u_out_cm": 0.0, "u_far_cm": 0.0, "u_max_s": 10.0, "edge_lock": 0.0, "edge_lock_left": True, "edge_lock_min": 0.1, "edge_lock_to": 1.0, "crawl_duty_left": 0.0, "bend_ff": 0.0, "bend_ff_from": 40.0, "predict_gain": 1.0, "pursuit_cm": 12.0, "cms_at_100": 50.0,
     "step_cm": 0.0, "cam_height_cm": 4.0, "turn_r_left_cm": 20.0, "turn_r_right_cm": 12.0, "fps": 25.0,
     "expo": 1.0,            # steering curve: >1 = softer small corrections, same full lock (config.json)
     **load()["controller"],
@@ -380,6 +380,11 @@ class Controller:
         self.turns: list[float] = []                 # wheel of the last frames with the line in view (hold_turn_s)
         self.u_seen = 0                              # frames with a U-turn ahead (u_turn_deg)
         self.u_left = 0                              # frames that we still count as "in the U-turn"
+        self.u_across = 0                            # frames with the dashes lying across the road
+        self.u_done = False                          # one U-turn is behind us (or running)
+        self.u_in = False                            # already turning inside the U-turn
+        self.u_rest = 0                              # frames until a new U-turn may begin (u_max_s after the last one)
+        self.u_over = 0                              # frames in a row with straight dashes after full lock
         self.held = 0                                # frames in a row that we finish a turn without the line
         self.bad = 0                                 # frames in a row with a target at the very bottom
         self.sent: list = []                         # last commands (wheel, speed), for predict_steer
@@ -406,22 +411,52 @@ class Controller:
             yaw += speed / 100 * CFG["cms_at_100"] * u / (CFG["turn_r_left_cm"] if u < 0 else CFG["turn_r_right_cm"]) * dt
         return math.degrees(yaw) * CFG["yaw_gain"]
 
+    def u_limit(self) -> float:
+        """Bend (deg) that counts as a U-turn. The second U-turn is seen later, just after a left bend, and showed only
+        80-100 deg (27 Dec: not recognised, over the inner line). The first bend of a race keeps the high limit."""
+        return CFG["u_turn_deg_next"] if self.u_done and CFG["u_turn_deg_next"] > 0 else CFG["u_turn_deg"]
+
     def u_turn(self, lane: LaneResult, width: int, height: int, steer: float, bend: float) -> float:
         """Right U-turn: full lock as soon as the turning circle needs it. On 26 Dec the wheel fell to 34-58% while
         the dashes already ran across the road in front of the car; it crossed them and left the lane.
         Works only after a bend of more than u_turn_deg was seen ahead; normal bends keep their steering."""
         if CFG["u_turn_deg"] <= 0 or len(lane.center_pts) < 2:
             return steer
-        self.u_left = max(0, self.u_left - 1)
-        self.u_seen = self.u_seen + 1 if bend > CFG["u_turn_deg"] else 0
-        if self.u_seen >= 5:
-            self.u_left = round(10 * CFG["fps"])
+        self.u_left, self.u_rest = max(0, self.u_left - 1), max(0, self.u_rest - 1)
+        self.u_seen = self.u_seen + 1 if bend > (CFG["u_see_deg"] or self.u_limit()) else 0
+        if self.u_seen >= 5 and not self.u_rest:
+            self.u_left = round(CFG["u_max_s"] * CFG["fps"])
         if not self.u_left:
+            self.u_in, self.u_across, self.u_over = False, 0, 0
             return steer
         way, dist = line_across(lane.center_pts, width, height)
+        self.u_over = self.u_over + 1 if self.u_in and abs(way) < 20 else 0
+        if self.u_over >= CFG["fps"]:
+            # The dashes run straight ahead for 1 s: the U-turn is over. Waiting for u_max_s kept these rules on in
+            # the last corner; full lock there took the car over the inner line (race 135404, 27 Dec).
+            # u_rest: the last corner bends up to 76 deg, near u_see_deg; it must not count as a new U-turn.
+            self.u_rest, self.u_left, self.u_in = self.u_left, 0, False
+            self.u_across = self.u_over = 0
+            return steer
         still = min(120.0, max(90.0, way + bend))                         # degrees to turn until the U is done
         room = CFG["turn_r_right_cm"] * (1 - math.cos(math.radians(still)))  # sideways room that turn takes
-        return 1.0 if way > 30 and dist < room else steer
+        across = way > (30 if self.u_in else CFG["u_way_deg"]) and dist < room * CFG["u_room"]
+        if across or self.u_across:
+            self.u_across += 1
+        if self.u_across > CFG["u_wait_frames_next" if self.u_done else "u_wait_frames"]:
+            self.u_in = self.u_done = True
+            across = way > 30 and dist < room * CFG["u_room"]
+        if across and self.u_in:
+            return 1.0
+        if not self.u_in and way < 30:
+            # The car's turning circle is wider than the U-turn: go in from the outer side of the lane. On 27 Dec
+            # it went in on the dashes and drove over the inner line in both U-turns.
+            return max(-1.0, steer - CFG["u_out_cm"] / 6)
+        if not self.u_in:
+            # Not at the turning point yet: the normal steering already gave full lock here for 1.4 s and took the
+            # car back to the inner side (race 120807, 27 Dec).
+            return min(steer, CFG["u_wait_max"])
+        return steer
 
     def hold_turn(self) -> float | None:
         """The line left the picture in the middle of a real turn: go on turning, slowly, for hold_turn_s at
@@ -438,7 +473,7 @@ class Controller:
     def go_on_turning(self, turn: float) -> tuple[int, int]:
         self.wheel, self.target = turn, None
         self.speed = float(CFG["speed_min"])
-        self.crawl += CFG["crawl_duty"]
+        self.crawl += max(CFG["crawl_duty"], CFG["u_duty"] if self.u_in and turn > 97 else 0.0)
         if self.crawl < 1.0:
             return round(self.wheel), 0
         self.crawl -= 1.0
@@ -464,6 +499,11 @@ class Controller:
             # In a right U-turn the dashes lie across the road and the row can be read from the wrong end:
             # the wheel jumped from 100 to 19% (race 182233). The road goes on to the right.
             lane.center_pts.reverse()
+        if self.u_left and CFG["u_far_cm"] > 0 and lane.center_pts:
+            # In the middle of a U-turn a line that begins far away is another part of the track: keep turning.
+            near = to_floor([lane.center_pts[0][0]], [lane.center_pts[0][1]], height, width)[0] * CFG["step_cm"]
+            if math.hypot(*near) > CFG["u_far_cm"] and (turn := self.hold_turn()) is not None:
+                return self.go_on_turning(turn)
         yaw = self.coming_yaw()
         bend = line_bend(lane.center_pts, width, height)
         if CFG["exit_only_yaw"] and bend * yaw > 0:
@@ -477,6 +517,10 @@ class Controller:
             near = to_floor([lane.center_pts[0][0]], [lane.center_pts[0][1]], height, width)[0]
             off_cm = near[0] * (CFG["step_cm"] or CFG["dash_step"] * CFG["cam_height_cm"])
             steer = max(-1.0, min(1.0, steer + CFG["center_gain"] * off_cm / 6.0))
+            over = abs(off_cm) - CFG["inside_cm"]
+            if CFG["inside_cm"] > 0 and over > 0 and off_cm * bend < 0 and self.u_done and not self.u_left:
+                # Too far on the inner side of a bend (27 Dec: over the inner line in the last corner): go back out.
+                steer = max(-1.0, min(1.0, steer + math.copysign(CFG["inside_gain"] * over, off_cm)))
             if CFG["trim_rate"] > 0 and abs(bend) < 15:
                 # On straight road: learn the car's own pull. On 26 Dec the wheel stood at ~62% on
                 # every straight and the car still ran left of the dashes; this slowly adds that.
@@ -513,7 +557,7 @@ class Controller:
             # The car turns left much less than right for the same command (circles 40 cm vs 24 cm,
             # measured 25 Dec). Give left turns more, so the same bend gets the same real turn.
             steer = max(-1.0, steer * CFG["turn_r_left_cm"] / CFG["turn_r_right_cm"])
-        u_turn = CFG["u_turn_deg"] > 0 and (self.u_left > 0 or bend > CFG["u_turn_deg"])   # has its own rule: u_turn()
+        u_turn = CFG["u_turn_deg"] > 0 and (self.u_left > 0 or bend > self.u_limit())   # has its own rule: u_turn()
         if CFG["bend_ff"] > 0 and lane.center_pts and steer * bend > 0 and not u_turn:
             # Turn as much as the dashes bend: 26 Dec the U-turns got only 65-94% wheel and the car
             # ran wide off the line. A bend of 90 deg ahead adds bend_ff of full lock.
@@ -566,7 +610,7 @@ class Controller:
             if self.exit_cap is not None:
                 self.speed = min(self.speed, self.exit_cap)
                 ease = (self.exit_cap - CFG["speed_min"]) / max(1e-6, CFG["speed_max"] - CFG["speed_min"])
-                self.exit_cap += CFG["exit_accel"] / CFG["fps"]
+                self.exit_cap += (self.u_done and CFG["exit_accel_next"] or CFG["exit_accel"]) / CFG["fps"]
                 if self.exit_cap >= CFG["speed_max"]:
                     self.exit_cap = None
         # The motor has almost no slow gear: 15% and 30% are nearly the same real speed. In a sharp
@@ -575,6 +619,8 @@ class Controller:
         crawl = CFG["crawl_duty_left"] if steer < 0 and CFG["crawl_duty_left"] > 0 else CFG["crawl_duty"]
         duty = 1.0 - slow * (1.0 - crawl)            # left bends may drive more (crawl_duty_left)
         duty = min(duty, CFG["crawl_duty"] + (1.0 - CFG["crawl_duty"]) * ease)   # really slow after a bend too
+        if self.u_in and steer >= 0.95:
+            duty = max(duty, CFG["u_duty"])          # full lock drives the same circle at any speed: do not crawl here
         self.crawl += duty
         if self.crawl < 1.0:
             return round(self.wheel), 0

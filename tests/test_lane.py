@@ -116,11 +116,64 @@ class UTurnTest(unittest.TestCase):
         self.assertGreater(ctrl.speed, 0)
 
     ACROSS = [(100, 440), (400, 350), (700, 330)]       # the dashes run to the right in front of the car
+    MORE_ACROSS = [(100, 455), (400, 415), (700, 395)]
 
     def test_full_lock_in_a_u_turn_when_the_line_runs_across(self):
         ctrl = Controller()
         ctrl.u_left = 100                                # a U-turn was seen ahead
+        for _ in range(CFG["u_wait_frames"]):            # a short wait first: farther from the inner tip
+            self.assertLess(ctrl.u_turn(LaneResult(self.MORE_ACROSS, [], True, 0), 848, 478, 0.1, 0.0), 1.0)
+        self.assertEqual(ctrl.u_turn(LaneResult(self.MORE_ACROSS, [], True, 0), 848, 478, 0.1, 0.0), 1.0)
+        # Once the turn has begun it goes on, also when the line lies less across:
         self.assertEqual(ctrl.u_turn(LaneResult(self.ACROSS, [], True, 0), 848, 478, 0.1, 0.0), 1.0)
+
+    def test_the_u_turn_does_not_begin_too_early(self):
+        ctrl = Controller()                              # race 115027: full lock at 32 degrees, over the inner line
+        ctrl.u_left = 100
+        self.assertLess(ctrl.u_turn(LaneResult(self.ACROSS, [], True, 0), 848, 478, 0.1, 0.0), 1.0)
+        # and the normal steering may not do it instead (race 120807):
+        self.assertLessEqual(ctrl.u_turn(LaneResult(self.ACROSS, [], True, 0), 848, 478, 1.0, 0.0), CFG["u_wait_max"])
+
+    def test_the_wait_ends_even_if_the_dashes_look_different_for_a_moment(self):
+        ctrl = Controller()                              # simulator, 27 Dec: full lock never came, car left the lane
+        ctrl.u_left = 100
+        ctrl.u_turn(LaneResult(self.MORE_ACROSS, [], True, 0), 848, 478, 0.1, 0.0)
+        for _ in range(CFG["u_wait_frames"]):
+            ctrl.u_turn(LaneResult(LINE, [], True, 0), 848, 478, 0.1, 0.0)
+        self.assertEqual(ctrl.u_turn(LaneResult(self.ACROSS, [], True, 0), 848, 478, 0.1, 0.0), 1.0)
+
+    def test_the_u_turn_rules_end_when_the_dashes_run_straight_again(self):
+        ctrl = Controller()                              # race 135404: still on in the last corner, full lock there
+        ctrl.u_left, ctrl.u_in, ctrl.u_done, ctrl.u_across = 300, True, True, 50
+        for _ in range(round(CFG["fps"])):
+            self.assertTrue(ctrl.u_in)
+            ctrl.u_turn(LaneResult(LINE, [], True, 0), 848, 478, 0.1, 0.0)
+        self.assertFalse(ctrl.u_in or ctrl.u_left)
+        for _ in range(10):                              # the sharp last corner comes soon after: not a new U-turn
+            ctrl.u_turn(LaneResult(LINE, [], True, 0), 848, 478, 0.1, 90.0)
+        self.assertEqual(ctrl.u_left, 0)
+        ctrl.u_rest = 0                                  # u_max_s later the next U-turn may begin
+        ctrl.u_turn(LaneResult(LINE, [], True, 0), 848, 478, 0.1, 90.0)
+        self.assertGreater(ctrl.u_left, 0)
+        self.assertEqual(ctrl.u_turn(LaneResult(self.ACROSS, [], True, 0), 848, 478, 0.1, 0.0), 0.1)
+
+    def test_the_waiting_wheel_still_counts_as_a_turn_when_the_line_is_lost(self):
+        self.assertGreaterEqual(50 * CFG["u_wait_max"], CFG["hold_turn_min"])   # else the car stops there for good
+
+    def test_later_u_turns_wait_longer_than_the_first(self):
+        for done, frames in ((False, CFG["u_wait_frames"]), (True, CFG["u_wait_frames_next"])):     # race 132658
+            ctrl = Controller()
+            ctrl.u_left, ctrl.u_done = 100, done
+            out = [ctrl.u_turn(LaneResult(self.MORE_ACROSS, [], True, 0), 848, 478, 0.1, 0.0) for _ in range(frames + 1)]
+            self.assertLess(max(out[:-1]), 1.0)
+            self.assertEqual(out[-1], 1.0)
+
+    def test_a_u_turn_is_recognised_at_85_degrees_but_a_short_peak_is_not(self):
+        for frames, seen in ((4, False), (6, True)):         # races 115027 and 122514 showed only 80-100 degrees
+            ctrl = Controller()
+            for _ in range(frames):
+                ctrl.u_turn(LaneResult(self.ACROSS, [], True, 0), 848, 478, 0.1, 85.0)
+            self.assertEqual(ctrl.u_left > 0, seen)
 
     def test_a_line_read_from_the_wrong_end_does_not_turn_the_wheel_back(self):
         ctrl = Controller()                              # race 182233: 100 -> 19% in the middle of the U-turn

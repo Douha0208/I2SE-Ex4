@@ -153,7 +153,7 @@ def off_mat(mem: dict, frame, speed: float) -> bool:
         return False
     h, w = frame.shape[:2]
     sat = cv2.cvtColor(frame[int(h * 0.88):, int(w * 0.3):int(w * 0.7)], cv2.COLOR_BGR2HSV)[..., 1]
-    pink = float(np.mean(sat > CFG["mat_min_sat"]))
+    pink = float(np.mean(sat > min(CFG["mat_min_sat"], OFF_MAT_SAT)))
     mem["armed"] = mem.get("armed", False) or pink > 0.9         # only after we stood on a colored mat
     seen = mem.setdefault("seen", deque(maxlen=OFF_MAT_FRAMES))
     seen.append(pink)
@@ -161,7 +161,10 @@ def off_mat(mem: dict, frame, speed: float) -> bool:
 
 
 OFF_MAT_FRAMES = 25   # about 1 s
-OFF_MAT_PINK = 0.7    # share of mat color in front of the car, averaged
+# 27 Dec: window light on the ribbed mat gave 0.67 with color limit 60 and share 0.7, and the car was stopped on the mat
+# (race 135404). With these limits the mat gave 0.68 or more in all runs, the floor tiles 0.21 or less.
+OFF_MAT_SAT = 50      # this colorful (0..255) still counts as mat here; paler than the detector's mat_min_sat
+OFF_MAT_PINK = 0.6    # share of mat color in front of the car, averaged
 
 
 def clock_text(now: float, laps: list) -> str:

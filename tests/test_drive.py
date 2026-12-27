@@ -196,6 +196,14 @@ class OffMatTest(unittest.TestCase):
         self.assertFalse(any(hits[:20]))                                  # not at once
         self.assertTrue(hits[-1])
 
+    def test_window_light_on_the_mat_does_not_stop_the_car(self):
+        # race 135404, 27 Dec: a third of the mat in front looked pale (saturation 50-60), the car was stopped on the mat
+        pale = np.full((360, 640, 3), (180, 100, 230), np.uint8)
+        pale[:, 400:] = cv2.cvtColor(np.uint8([[[165, 55, 220]]]), cv2.COLOR_HSV2BGR)[0, 0]
+        mem = {}
+        drive_car.off_mat(mem, self.picture(1.0), 20)
+        self.assertFalse(any(drive_car.off_mat(mem, pale, 20) for _ in range(60)))
+
     def test_white_track_is_not_checked(self):
         mem = {}
         with mock.patch.dict(drive_car.CFG, {"mat_min_sat": 0}):
