@@ -19,7 +19,8 @@ Based on the official assignment document. State: 27 December 2026.
 
 ### Simple for every student
 - [x] Simple web app for the smartphone (requirement 2). On a real phone over USB: live camera and simulator work.
-- [ ] Start and stop the **real car** from the phone: **pending** (see B).
+- [x] Start and stop the **real car** from the phone, wheels in the air (see B).
+- [ ] A full 60-second race on the track, started from the phone: **pending**.
 - [x] KISS: short commands, and a [README](../README.md) for beginners.
 
 ### The 11 tasks
@@ -39,12 +40,13 @@ Based on the official assignment document. State: 27 December 2026.
 
 ## B. Safety: before the phone may drive the real car
 The assignment does not list these tests. They are our own rule ([SRS](SRS.md), FR-9 and FR-9b). Wheels in the air:
-- [ ] STOP on the phone stops the wheels, 3 times out of 3.
-- [ ] USB cable pulled out: the wheels stop after about 3 s.
-- [ ] Laptop leaves the car's WiFi: the wheels stop.
-- [ ] Only then: one lap started from the phone.
+Done on 27 December 2026, seen by the team, one recorded run each. **The stopping times were not measured.**
+- [x] STOP on the phone: the wheels stopped.
+- [x] USB cable pulled out: the wheels stopped.
+- [x] Laptop disconnected from the car's WiFi: the wheels stopped.
+- [ ] Next: one race on the track started from the phone.
 
-If they are not done in time: race with `./go.sh race`, show the live camera and the simulator on the phone, and say openly what is not tested.
+If the phone race does not work in class: race with `./go.sh race`, show the live camera and the simulator on the phone, and say openly what is not tested.
 
 ## C. To hand in
 The assignment document does not say how to hand in, so check Moodle.
@@ -57,6 +59,7 @@ The assignment document does not say how to hand in, so check Moodle.
 
 ## D. Optional: more reliability, not required
 In this order, if there is time:
+- [ ] Repeat the phone STOP two more times and time it.
 - [ ] 3 more laps with the frozen settings (our own goal: 4 good laps of 5).
 - [ ] Look at the race board with `./go.sh look 40` before the first drive.
 - [ ] A stopwatch time next to the time from the CSV.

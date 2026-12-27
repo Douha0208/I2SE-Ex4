@@ -99,11 +99,11 @@ Students (not only CS) running a race – the system must be simple to install a
 | FR-2, 2a, 2b | `evaluate_lane.py`, `test_detection.py` | white board OK, dark mat not good enough |
 | FR-5, 6 | `test_car_link.py`, `test_lane.py` | OK with a pretend car, and on the real car in our runs |
 | FR-8, 11, 11a, 12 | `simulator.py`, `test_benchmark.py`, `test_config.py` | OK, with measured car numbers (car width, wheelbase, motor and line width are still estimated) |
-| FR-9 to 9c, 10 | `test_web_app.py`, and used in a phone-size browser | OK with a pretend car. Real phone over USB: simulator and live camera work (27 December). **START, STOP and lost phone with the real car: open** |
+| FR-9 to 9c, 10 | `test_web_app.py`, and used in a phone-size browser | OK with a pretend car. Real phone over USB: simulator and live camera work (27 December). START, STOP and lost phone (cable pulled out) with the real car: passed on 27 December, wheels in the air, stopping time not measured. **Race on the track from the phone: open** |
 | FR-11b | `test_hardware_tools.py` | OK with a pretend car, and used on the real car |
 | FR-13 | race command with a recorded video and a pretend car | OK on Linux: stopped at 60.0 s, recording complete. Real car and Windows: **open** |
 | NFR-1, 2, 7 | recorded videos played as a live camera, 0, 1 and 3 phones watching | newest picture to command: 95% under 30 ms, 25 pictures/s on our development computer; WiFi and camera delay not included |
-| NFR-3 | `test_car_link.py`, `test_web_app.py` | OK with a pretend car. Real car, wheels in the air, from the laptop: passed on 24 and 25 December. STOP from the phone: **open** |
+| NFR-3 | `test_car_link.py`, `test_web_app.py` | OK with a pretend car. Real car, wheels in the air, from the laptop: passed on 24 and 25 December. From the phone on 27 December, wheels in the air: STOP, cable pulled out and car WiFi lost all stopped the wheels; the 3 s limit was not timed |
 | NFR-4 | installed and tested with Python 3.12 on Linux and Windows | OK |
 | NFR-5 | [TRACK_DAY.md](TRACK_DAY.md) | practice mat: 2 of 2 with the present settings; 3 more tries open |
 

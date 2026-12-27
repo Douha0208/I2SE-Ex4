@@ -31,12 +31,22 @@ The videos (about 870 MB) are kept next to the repository in `submission/races`,
 videos show the room and people at home, so they are given only to the course staff.
 
 ## Is every recording complete?
-`python src/check_recording.py <folder>` really decodes both videos and counts. All 27 recordings of 27 December are **VALID**:
+`python src/check_recording.py <folder>` really decodes both videos and counts. All 30 recordings of 27 December are **VALID**:
 the number of pictures in `original.mp4`, in `overlay.mp4` and rows in `controls.csv` is the same, so row N belongs to picture N.
 The video length differs from the real time by at most 2.5%, because the camera does not send exactly evenly; **use the `time` column for exact times.**
 A picture that the controller skipped to stay up to date is still recorded, with `processed` = 0.
 
-The other 17 recordings of that day: 15 attempts shorter than 25 s, and 2 tests of the phone app in "look only" mode (no driving).
+The other 20 recordings of that day: 15 attempts shorter than 25 s, 2 tests of the phone app in "look only" mode (no driving), and the 3 safety tests below.
+
+## Safety tests from the phone
+Wheels in the air, real car, phone on the USB cable. The team saw the wheels stop in all three tests. **The stopping times were not measured.**
+The recordings only show that the program drove and then ended (`161606`, `161704`, `162122`).
+
+| Test | Result |
+|---|---|
+| STOP pressed on the phone | wheels stopped |
+| USB cable pulled out | wheels stopped |
+| Laptop disconnected from the car's WiFi | wheels stopped |
 
 ## How we got the lap times
 Not with a stopwatch. We looked for the moment when the car's camera shows the start picture again and read the time in the CSV:

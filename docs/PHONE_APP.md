@@ -44,11 +44,17 @@ FAST_VIDEO=1 ./go.sh phone
 The first time, Windows installs the driver and may need this. Bluetooth tethering is the second choice; we did not test it.
 Without the phone, `./go.sh race` works as before.
 
+**After Save, a phone run can be listed with "different lengths ... 56" (one picture less) although it is complete.** The fast live-video option stays on in the
+app and the check then misses one picture. Check again on the laptop; this also corrects `result.json`:
+```bash
+./go.sh review --laps 1 --off 0 --note "what you saw"
+```
+
 ## What stops the car
 | | |
 |---|---|
-| **STOP** button (real car: **not tested yet**) | always on the screen, needs no PIN, anybody can press it |
-| Phone locked, page closed or cable pulled out (real car: **not tested yet**) | the car stops after about 3 seconds, because nobody could press STOP |
+| **STOP** button (real car: works, 27 December, wheels in the air) | always on the screen, needs no PIN, anybody can press it |
+| Phone locked, page closed or cable pulled out (cable tested on the real car, 27 December, wheels in the air) | the car stops, set to 3 seconds (not timed on the real car), because nobody could press STOP |
 | Camera or program problem | the watchdog, as always |
 | **Ctrl+C** on the computer | stops the car and ends the app |
 

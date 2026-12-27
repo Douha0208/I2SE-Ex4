@@ -243,7 +243,7 @@ tools/                small programs we used to compare controller versions
 | 10 | Recorded demo in class | **open**: 28 December 2026; backup video ready |
 | 11 | Conclusion | below; will be completed after the demo |
 | – | One lap under 60 s in the lane | reached on our practice mat (about 40 s); **open on a race board** |
-| – | Smartphone web app | works on a real phone over USB (live camera and simulator); **STOP on the moving car is not tested yet** |
+| – | Smartphone web app | works on a real phone over USB (live camera and simulator); with the wheels in the air the car stopped after STOP, after the USB cable was pulled out, and after the car's WiFi was lost; **a race on the track started from the phone is pending** |
 
 ## Conclusion
 - **It works on our mat:** a simple method without deep learning drove two laps in a row under 60 s, without a clear line crossing.
@@ -251,6 +251,6 @@ tools/                small programs we used to compare controller versions
   moment helped more than a better steering formula.
 - **The car decides the path.** It turns right much tighter than left, so it must enter a U-turn from the outer side.
 - **A good simulator lap is no proof.** Our first simulator turned too well. Measuring the car made it useful.
-- **Not shown yet:** 4 good laps in 5 tries, a lap on a race board, the phone's STOP on the real car. **Not good enough:** the dark mat.
+- **Not shown yet:** 4 good laps in 5 tries, a lap on a race board, a full race started from the phone. **Not good enough:** the dark mat.
 
 We used an AI assistant (Claude) for code and documents; its commits are marked. The car tests and measurements are our own.
