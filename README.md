@@ -9,7 +9,7 @@ the dashed middle line and sends wheel and speed back. Nobody steers.
 [![Demo video](docs/images/demo_frame.jpg)](docs/demo_video.mp4)
 
 **[Demo video, 50 seconds](docs/demo_video.mp4)** (real speed; the room is blurred for privacy) ·
-[Results of all races](results/README.md) · [Checklist for the live demo](docs/DEMO_CHECKLIST.md) · [Phone app](docs/PHONE_APP.md)
+[Results of all races](results/README.md) · [Checklist for the live demo](docs/DEMO_CHECKLIST.md) · [Submission checklist](docs/SUBMISSION_CHECKLIST.md) · [Phone app](docs/PHONE_APP.md)
 
 ## Problem
 A mini FPV RC car streams video from a front camera over WiFi. Our software must
