@@ -24,6 +24,10 @@ Car, car charger and cable, laptop charger, phone, **USB data cable**, a second 
 ./go.sh look 40
 ```
 Push the car by hand once around. The **yellow line must lie on the dashes everywhere**.
+- **Keep the car moving.** If the picture stands still for about 1.5 s the program ends ("car stuck?"). That is normal; start it again.
+- **A white board has no "not on the mat" stop**; that stop works only on a colored mat. So one person always keeps a finger on SPACE.
+- Compare the board with our mat: lane from the middle line to the side line (ours 5.9 cm), and the tightest U-turn (our car needs a circle of
+  24 cm to the right, 40 cm to the left). On a narrower lane the wheels may touch a line, because the car moves outward before a U-turn.
 - The car stops at "not on the mat", or the line jumps: note where, and move the board out of the reflection.
 - The line is not found at all, and the dashes are much closer together or farther apart than on our mat (5.8 cm from the start of one dash to
   the start of the next)? Only then tell the program the new distance D in cm. **We have not tried this on the car**, so look again before driving:
