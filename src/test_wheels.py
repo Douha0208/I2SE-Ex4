@@ -107,8 +107,7 @@ def main() -> None:
                 continue
             link.set(steering, throttle, frame_age=0.0)
             side = "STRAIGHT" if steering == CENTER else ("LEFT" if steering < CENTER else "RIGHT")
-            say(f"key {ch.upper()!r}: steering=0x{steering:02X} ({side})  throttle=0x{throttle:02X}"
-                f"  packets sent {link.sent}")
+            say(f"key {ch.upper()!r}: steering=0x{steering:02X} ({side})  throttle=0x{throttle:02X}")
     except KeyboardInterrupt:
         say("Ctrl+C")
     except Exception:
