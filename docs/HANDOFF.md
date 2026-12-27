@@ -7,9 +7,10 @@
 > **המרוץ: יום שני, 28.12, בניין 58, קומה 3.** לפי ההרצאה, בלי הגעה אין ציון.
 
 ## בקצרה
-- ✅ המכונית השלימה לבד **הקפה שלמה אחת**, בערך בדקה (נסיעה `race_20261226_182048`).
-- ❌ זה **עדיין לא עומד בדרישה**: היא יצאה מהנתיב בעיקולי ה-U, והזמן לא נמדד במדויק.
-- 🔧 אחרי הנסיעה הזאת תוקנו עיקולי ה-U. התיקון נבדק בהקלטות ובסימולטור, אבל **עוד לא נוסה על המכונית**. זה הדבר הראשון לעשות.
+- ✅ המכונית השלימה לבד הקפה שלמה ב**כ-47 שניות** (27.12, נסיעה `race_20261227_141159`, המשטח הוורוד שלנו).
+- ⚠️ לא נראית חציית קו ברורה. בעיקול ה-U השני ייתכן שגלגל אחורי **נוגע** לרגע בקו הפנימי. הגלגל מוסתר בסרטון.
+- ✅ נסיעה שנייה עם אותן הגדרות (`race_20261227_142716`): **כ-40 שניות**, לא נראית חציית קו.
+- 🔒 הבקר **מוקפא**. לא משנים אותו בלי בעיה שרואים בהקלטה. הדבר הבא: בדיקת העצירה מהטלפון.
 
 ## ✅ מה מוכן
 | נושא | מצב |
@@ -20,16 +21,18 @@
 | הקלטה של כל נסיעה: וידאו, וידאו עם סימונים, CSV | עובד |
 | חלון חי עם שעון. Enter = סוף הקפה | עובד. ספירת ההקפות עוד לא נוסתה בנסיעה |
 | סימולטור, אימון ו-benchmark | עובד |
-| אפליקציית טלפון | עובדת מול מכונית מדומה בלבד |
+| אפליקציית טלפון | עובדת בטלפון אמיתי בכבל USB: מצלמה חיה וסימולטור. עצירת המכונית עוד לא נבדקה. [הוראות](PHONE_APP.md) |
+| מרוץ רשמי של 60 שניות | `./go.sh race` |
+| סרטון הדגמה, 50 שניות | [demo_video.mp4](demo_video.mp4) |
 | בדיקות אוטומטיות | כולן עוברות |
 | מסמכים: SRS, סקירת סימולטורים, אסטרטגיית בדיקות, הערות מההרצאות | כתובים |
 
 ## ❌ מה חסר (לפי סדר חשיבות)
-1. **הקפה שלמה מתחת ל-60 שניות בלי לצאת מהנתיב** ([issue 1](https://github.com/Douha0208/I2SE-Ex4/issues/1)).
+1. **לחזור על ההקפה כמה פעמים, ולצלם את עיקול ה-U השני מהצד הפנימי** ([issue 1](https://github.com/Douha0208/I2SE-Ex4/issues/1)).
 2. **ניסיון על לוח של המרוץ.** לפי ההרצאה הוא לבן או ורוד, עד גודל A0. נסענו רק על המשטח הוורוד שלנו.
-3. **לפחות 5 הקלטות טובות וסרטון הדגמה של פחות מדקה** ([issue 2](https://github.com/Douha0208/I2SE-Ex4/issues/2)).
+3. **עוד 3 נסיעות טובות עם ההגדרות המוקפאות** (סרטון ההדגמה מוכן) ([issue 2](https://github.com/Douha0208/I2SE-Ex4/issues/2)).
 4. **בדיקה שאפליקציית הטלפון עוצרת את המכונית** ([issue 3](https://github.com/Douha0208/I2SE-Ex4/issues/3)).
-5. סיכום תוצאות ב-README, ועדכון ה-SRS.
+5. להשלים את התוצאות ב-README וב-SRS אחרי הנסיעות הנוספות. ליום ההדגמה: [DEMO_CHECKLIST.md](DEMO_CHECKLIST.md).
 6. להעביר את הענף `race-pink-track` ל-`main`. כרגע ב-`main` יש רק גרסה ישנה.
 
 ## 👉 הצעד הבא
@@ -68,11 +71,11 @@ cd ~/I2SE-Race && python3 -m venv .venv && .venv/bin/pip install -r requirements
 </div>
 
 ```bash
-cd ~/I2SE-Race && FAST_VIDEO=1 ./go.sh drive 90 50
+cd ~/I2SE-Race && ./go.sh race
 ```
 Windows PowerShell:
 ```powershell
-$env:FAST_VIDEO="1"; .\go drive 90 50
+.\go race
 ```
 
 <div dir="rtl">
@@ -117,7 +120,7 @@ $env:FAST_VIDEO="1"; .\go drive 90 50
 - Real car = the small WLtoys FPV RC car. Branch `race-pink-track`; explain to the students in simple Hebrew, one step at a time, with exact commands.
 - **Do not change the first bend.** After every change to `src/lane.py` or `config.json`, run `tools/compare_commands.py HEAD output/race_...` on the recordings: the commands up to the end of the first bend must stay the same.
 - They want: follow the dashed line everywhere, slow in bends, speed up gradually after them, a whole lap back to the start. No new track. With every drive request, show the start photo above.
-- Last change: commit `1e7bda9` (U-turns). It is **not tested on the car**. Code: `Controller.u_turn()`, `hold_turn()`, `line_across()` in `src/lane.py`; settings `u_turn_deg`, `hold_turn_s`, `wide_dash`.
+- Last change: U-turns on the outer side of the lane, and no false off-mat stop in window light. Driven twice (run 141159 about 47 s, run 142716 about 40 s). Frozen (git tag `race-frozen-27dec`): change it only for a problem seen in a recording. Code: `Controller.u_turn()`, `hold_turn()`, `line_across()` in `src/lane.py`; settings `u_turn_deg`, `hold_turn_s`, `wide_dash`.
 - These rules only work for **right** U-turns. The car turns left with a 40 cm circle and cannot make the left ones.
 - A replay is open loop: it shows the decision on the same pictures, not where the car would have gone.
 - After a drive: read `output/race_*/controls.csv` and look at `overlay.mp4` around the moment the line is lost.

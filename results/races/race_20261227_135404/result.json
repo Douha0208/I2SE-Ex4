@@ -1,0 +1,12 @@
+{
+  "seconds": 46.3,
+  "line_seen_percent": 95.8,
+  "longest_unseen_frames": 49,
+  "mean_speed": 15,
+  "full_steering_percent": 34.8,
+  "wheel_zigzag": 2.0,
+  "laps": 0.0,
+  "off": 3,
+  "note": "false off-mat stop at 46.3 s, before the lap was complete; over the inner line at both U-turns and in the last corner",
+  "recording": "valid"
+}

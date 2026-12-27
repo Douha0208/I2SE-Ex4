@@ -57,6 +57,11 @@ case "$cmd" in
   drive)
     [ $# -ge 2 ] || { echo "Use: ./go.sh drive SECONDS SPEED"; exit 1; }
     need_car; need_window; $PY src/drive_car.py --show --seconds "$1" --max-speed "$2" "${@:3}" ;;
+  race)                                               # the official minute: 60 s, same settings as our good laps
+    need_car; need_window
+    echo "RACE: 60 seconds, highest speed 50%. Click the camera window: ENTER = start line crossed, SPACE = stop."
+    FAST_VIDEO=1 $PY src/drive_car.py --show --seconds 60 --max-speed 50 "$@"
+    echo "Now write down what you SAW:  ./go.sh review --laps N --off N --note \"...\"" ;;
   phone)
     if [ -x "$NETSH" ]; then
       echo "WSL: the address printed below may not work from the phone. See 'Phone app' in docs/HANDOFF_24DEC.md."
@@ -68,5 +73,5 @@ case "$cmd" in
   config) $PY src/config.py ;;
   test) $PY -m unittest discover -s tests ;;
   *) echo "Use: ./go.sh check | window | steering | stops | wifilost | throttle | straight | delay | pulse ..."
-     echo "              look SECONDS | drive SECONDS SPEED | phone | review ... | set NAME VALUE | ready | config | test"; exit 1 ;;
+     echo "              race | look SECONDS | drive SECONDS SPEED | phone | review ... | set NAME VALUE | ready | config | test"; exit 1 ;;
 esac

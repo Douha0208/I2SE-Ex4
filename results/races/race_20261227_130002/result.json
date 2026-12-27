@@ -1,0 +1,12 @@
+{
+  "seconds": 47.2,
+  "line_seen_percent": 100.0,
+  "longest_unseen_frames": 0,
+  "mean_speed": 14,
+  "full_steering_percent": 38.7,
+  "wheel_zigzag": 1.6,
+  "laps": 0.0,
+  "off": null,
+  "note": "stopped before the lap was complete, battery low (reported by the team); lane not judged",
+  "recording": "valid"
+}

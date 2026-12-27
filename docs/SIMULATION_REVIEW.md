@@ -4,7 +4,7 @@ Assignment tasks 3 and 4. Question: which simulator helps us most to drive **thi
 We read the official pages of the simulators (24 December 2026). We did **not** install or measure the other simulators.
 
 ## What we need
-1. A **front camera picture** like our real video: camera 5 cm high (our guess), a board with a dashed middle line, 848×478.
+1. A **front camera picture** like our real video: camera 3 cm high (measured on 25 December), a board with a dashed middle line, 848×478.
 2. **Closed loop**: our wheel and speed commands move the car, and the next picture shows it.
 3. The simulator knows the true position: laps, leaving the road, repeatable tests.
 4. Car, delay and track can be set to **our measurements**.
@@ -34,15 +34,20 @@ What we pay for it: no ready-made proof that it is realistic. So we check it lik
 ## Our simulator and the real car: known differences
 | Subject | In the simulator | Real car | What we do |
 |---|---|---|---|
-| Car size, speed, turning circle, motor | guesses in `config.json` | not measured yet | measure (`hw_check.py`, `calibrate.py`), then train again |
-| Delay | 80 ms, always the same | not measured yet, changes with the WiFi | measure; the benchmark also tests +80 ms |
-| Steering | exact and equal on both sides | toy steering, often coarse and different left/right | the weaker side is used; not modelled further |
-| Track size | loops on a 3 × 2 m mat | boards of about 1 × 0.7 m were mentioned in class, so probably **tighter bends** | measure the board and add its shape to `TRACKS` before trusting lap times |
+| Speed, turning circle | the measured numbers: 50 cm/s at 100%, circles 40 cm left, 24 cm right | the same, but it changes with the battery | done on 25 December |
+| Car width, wheelbase, motor | estimates in `config.json` (2.5 cm, 3 cm, 0.3 s) | body about 3.2 cm wide in a ruler photo | the referee is a bit too kind to the car; read "too close" as a warning |
+| Delay | 0.56 s, always the same | median 0.55-0.57 s; about 0.28-0.38 s with `FAST_VIDEO=1`; changes with the WiFi | the benchmark also tests +80 ms |
+| Steering | exact, with different circles left and right | toy steering, coarse | measured circles; coarseness is not modelled |
+| Track size | loops on a 3 × 2 m mat | boards of about 1 × 0.7 m were mentioned in class, ours is 1 x 0.7 m with **tighter U-turns** | `tape_oval` has a similar lap length; the tight U-turns are checked with `tools/u_turn_sim.py` |
 | Grip, bumps, battery | none | wheels slip, the battery gets weak | only real tests can show it |
 | Light and room | even light, empty room | shadows, shoes, reflections | tested on the real course videos instead (`evaluate_lane.py`) |
-| Pictures | light blur and noise, no missing pictures | strong blur, gaps in the stream | tested separately with blur, darkness and a frozen camera |
+| Pictures | light blur and noise, no missing pictures | strong blur, gaps in the stream | tested separately with blur, darkness, a frozen camera, and races with 8% ruined pictures |
 
-**So a good lap in the simulator is no proof of a good lap on the real track.**
+**So a good lap in the simulator is no proof of a good lap on the real track.** We saw it ourselves: the first settings had 10 of 10 safe
+races with guessed car numbers and failed in the first real bends, because the simulated car turned about 4 times tighter than the real
+one. After we put in the measured circles and delay, the frozen race settings are safe in 6 of 10 benchmark races (speed cap 50%), and
+the same settings drove two laps in a row on the real mat. The simulator was good for finding problems and comparing settings; the last
+tuning came from real recordings.
 
 ## Sources
 1. Donkey Car, simulator guide: https://docs.donkeycar.com/guide/deep_learning/simulator/
