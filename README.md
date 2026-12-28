@@ -1,8 +1,12 @@
 # Ex4 - The Amazing Race: autonomous FPV RC car
 
 Introduction to Software Engineering (I2SE), Exercise 4, Ariel University.
-Team: Doha Gabali (`Douha0208`) and Malak (`Malak1601`).
 
+## Authors
+- מלאק חטיב ([Malak1601](https://github.com/Malak1601))
+- דוחא גבאלי ([Douha0208](https://github.com/Douha0208))
+
+## About
 A small RC car drives around a track by itself. Its front camera sends video to a laptop, the laptop finds the dashed middle line and sends
 steering and speed back. Nobody steers.
 
