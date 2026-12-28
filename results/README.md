@@ -3,17 +3,20 @@
 All runs were driven by the program; nobody steered. Lap times come from the car's camera and the CSV clock, not from a stopwatch.
 There was **no official competition result** to report: we have no recording or document of a judged race.
 
-## 1. University boards, 27 December 2026, evening (Building 58)
+**The pink course track:** the pink track we drove at home (section 2) has exactly the same layout as the pink track used in the classroom. "At home" and
+"at the university" say only where a run was recorded.
+
+## 1. At the university, 27 December 2026, evening (Building 58)
 
 One-minute runs with the **general controller**, `./go.sh general 30`, settings `config_general.json`:
 
 | Run | Board | Full laps in 60 s | Lap times (about +-0.5 s) |
 |---|---|---|---|
-| [175128](races/race_20261227_175128) | pink floor mat | 3 | 18.3, 18.6, 19.0 s |
-| [180858](races/race_20261227_180858) | pink floor mat | 3 | 17.7, 17.9, 18.1 s |
+| [175128](races/race_20261227_175128) | pink course track (floor mat) | 3 | 18.3, 18.6, 19.0 s |
+| [180858](races/race_20261227_180858) | pink course track (floor mat) | 3 | 17.7, 17.9, 18.1 s |
 | [181835](races/race_20261227_181835) | white table board | 3 | 15.9, **15.6**, 16.5 s ([video 1](../demo/01_FPV_Demonstration.mp4)) |
 | [182508](races/race_20261227_182508) | pink table mat, longer track | 2 | 26.0, 31.5 s |
-| [184418](races/race_20261227_184418) | pink floor mat | 3 | 17.4, 17.5, 17.5 s |
+| [184418](races/race_20261227_184418) | pink course track (floor mat) | 3 | 17.4, 17.5, 17.5 s |
 
 **14 full laps in five runs, each lap under 60 s.** We looked at one picture every 0.6 s of all five runs: the car stays on the board,
 follows the dashed line, and no hand touches it.
@@ -32,17 +35,17 @@ Other runs of that evening longer than 25 s:
 | [174620](races/race_20261227_174620) | general | pink table mat | 2 laps (17.2, 18.3 s), stopped by hand |
 | [174800](races/race_20261227_174800) | general | pink table mat | 1 lap (18.2 s), stopped by hand |
 | [175023](races/race_20261227_175023) | general | pink table mat | 1 lap (21.1 s), stopped by hand |
-| [180607](races/race_20261227_180607) | general, **limit 40** | pink floor mat | 2 laps, then **drove off the mat** in the third |
-| [183226](races/race_20261227_183226) | general | pink floor mat | stopped after about 8 s, no lap |
+| [180607](races/race_20261227_180607) | general, **limit 40** | pink course track (floor mat) | 2 laps, then **drove off the mat** in the third |
+| [183226](races/race_20261227_183226) | general | pink course track (floor mat) | stopped after about 8 s, no lap |
 
 One more run (`181445`, 39 s) never drove: the line was not found at the start. Another 16 recordings were shorter than 25 s (aborted starts and short tries).
 In one of them (`181719`, 21 s) the frozen controller left a white floor board after about 15 s.
 
-**What we learned:** the frozen controller is tuned to our home mat and did not carry over to these boards. The general controller did, at speed limit 30.
+**What we learned:** the frozen controller is tuned to the pink course track and did not carry over to the white and pink table boards. The general controller did, at speed limit 30.
 
-## 2. Home mat, 27 December 2026
+## 2. Pink course track, driven at home, 27 December 2026
 
-Pink mat, 70 x 100 cm, about 3.1 m per lap, two very tight U-turns. All eleven runs longer than 25 s, also the bad ones. The controller in `lane.py` was improved
+Same layout as the pink track in the classroom, recorded at home. Mat of 70 x 100 cm, about 3.1 m per lap, two very tight U-turns. All eleven runs longer than 25 s, also the bad ones. The controller in `lane.py` was improved
 between the runs; the last three used the same, now frozen settings.
 
 | Run | Recorded | Pictures | First lap | Lane, judged from the phone video |
@@ -96,7 +99,7 @@ Older runs of 26 December 2026, from before the controller was ready (also incom
 - **Lane:** in the car's camera it followed the dashes to the end. This does not show if a wheel touched a side line.
 
 ## Is every recording complete?
-`python src/check_recording.py <folder>` really decodes both videos and counts. All 31 recordings from the home mat and all recordings from the university evening are **VALID**:
+`python src/check_recording.py <folder>` really decodes both videos and counts. All 31 recordings from home and all recordings from the university evening are **VALID**:
 the number of pictures in `original.mp4`, in `overlay.mp4` and rows in `controls.csv` is the same, so row N belongs to picture N.
 The video length differs from the real time by at most 2.5%, because the camera does not send exactly evenly; **use the `time` column for exact times.**
 A picture that the controller skipped to stay up to date is still recorded, with `processed` = 0.
@@ -115,5 +118,5 @@ The recordings only show that the program drove and then ended (`161606`, `16170
 
 ## How we got the lap times
 We look for the moment when the car's camera shows the start picture again and read the time in the CSV: about +-0.5 s, for the runs before 141159 about +-1 s.
-For the university runs a small program compared the pictures, and we checked every lap by eye. On the home mat the lane was judged picture by picture in the phone video.
+For the university runs a small program compared the pictures, and we checked every lap by eye. For the runs at home the lane was judged picture by picture in the phone video.
 When the car's body hides a wheel, its place is an estimate from the visible wheels.

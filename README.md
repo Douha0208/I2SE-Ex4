@@ -16,7 +16,7 @@ steering and speed back. Nobody steers.
 |---|---|
 | [![Video 1](docs/images/video_01.jpg)](demo/01_FPV_Demonstration.mp4) | [![Video 2](docs/images/video_02.jpg)](demo/02_Autonomous_Race.mp4) |
 | **[01_FPV_Demonstration.mp4](demo/01_FPV_Demonstration.mp4)** (48 s) | **[02_Autonomous_Race.mp4](demo/02_Autonomous_Race.mp4)** (44 s) |
-| University, 27 December 2026, run 181835, general controller, white table board. The 60 s race had 3 full laps: 15.9, 15.6 and 16.5 s. The screen recording begins at second 11.9: it shows the end of lap 1, laps 2 and 3 complete, and most of lap 4. | Our home mat, 27 December 2026, run 142716, frozen controller. One full lap in about 40 s. |
+| University, 27 December 2026, run 181835, general controller, white table board. The 60 s race had 3 full laps: 15.9, 15.6 and 16.5 s. The screen recording begins at second 11.9: it shows the end of lap 1, laps 2 and 3 complete, and most of lap 4. | Pink course track, recorded **at home**, 27 December 2026, run 142716, frozen controller. One full lap in about 40 s. |
 
 If GitHub does not play a video, press **Download raw file** on its page. The two videos show **different runs**. Both are at real speed, without
 sound, and the surroundings are blurred for privacy. The bar at the bottom of each video was added afterwards; its times come from the run's CSV file.
@@ -25,10 +25,13 @@ sound, and the surroundings are blurred for privacy. The bar at the bottom of ea
 
 | Where | Controller | Result on the real car | Was the lane checked from outside? |
 |---|---|---|---|
-| University boards (3 different) | general, speed limit 30% | **five 60 s runs: 3, 3, 3, 3 and 2 full laps**, 15.6 to 31.5 s per lap | **no**: no outside video, so wheels touching a side line cannot be excluded |
-| Home mat | frozen | 2 laps with the same settings: about 47 s and **about 40 s** | yes: no crossing seen in the 40 s lap; a short touch is possible in the 47 s lap |
+| At the university: pink course track, white table board, pink table board | general, speed limit 30% | **five 60 s runs: 3, 3, 3, 3 and 2 full laps**, 15.6 to 31.5 s per lap | **no**: no outside video, so wheels touching a side line cannot be excluded |
+| Pink course track, driven at home | frozen | 2 laps with the same settings: about 47 s and **about 40 s** | yes: no crossing seen in the 40 s lap; a short touch is possible in the 47 s lap |
 | University white board | frozen | 1 lap in about 44 s | yes: **a rear wheel was on or over the inner line** |
-| Home mat, started from the phone | frozen | about 90% of a lap in 60 s | no |
+| Pink course track, driven at home, started from the phone | frozen | about 90% of a lap in 60 s | no |
+
+**The pink course track:** the track we drove at home has exactly the same layout as the pink track used in the classroom. It is not a separate
+homemade track. "At home" and "at the university" only say where a run was recorded.
 
 We have no recording of a judged competition race, so we do not claim one. All runs, also the failed ones: **[results/README.md](results/README.md)**.
 Original videos, overlay videos and CSV files: [release race-evidence](https://github.com/Douha0208/I2SE-Ex4/releases/tag/race-evidence)
@@ -74,7 +77,7 @@ Results are written to `output/`. In PowerShell set the settings file first: `$e
 | What | Command |
 |---|---|
 | **Race on a new track** (general controller) | `./go.sh general 30` |
-| Race on our home mat (frozen controller) | `./go.sh race` |
+| Race on the pink course track (frozen controller) | `./go.sh race` |
 | Only look, the car stands still | `./go.sh look 30` |
 | From the phone ([setup](docs/PHONE_APP.md)) | `FAST_VIDEO=1 ./go.sh phone` |
 | Write down what you saw | `./go.sh review --laps 3 --off 0 --note "white board"` |
@@ -90,7 +93,7 @@ car camera -> find the dashed line -> controller -> wheel % and speed % -> watch
 - **Line detection:** find dark marks on the mat, place them on the flat floor, and choose the row of dashes that starts near the car.
   No good row means "not seen"; the program does not guess. No deep learning.
 - **Control:** steer toward a point on the line ahead (wheel 0 = left, 50 = straight, 100 = right), and slow down when the line bends.
-- **Two controllers:** a *frozen* one tuned to our home mat, and a *general* one for unknown tracks that uses the car's measured
+- **Two controllers:** a *frozen* one tuned to the pink course track, and a *general* one for unknown tracks that uses the car's measured
   turning circles and delay. Both use the same detection.
 - **Safety:** a separate process stops the car when pictures or commands stop coming.
 
@@ -121,7 +124,7 @@ the delay measured later with the fast video option (0.28 s), so the columns do 
 | Frozen, limit 40% / 50% | 5 of 10 / 6 of 10 | 2 of 10 / 0 of 10 |
 | General, limit 30% / 40% | 10 of 10 / 10 of 10 | 0 of 10 / 0 of 10 |
 
-The bends in these simulated tracks are wider than the U-turns of our home mat, so this does not show how the car handles very tight U-turns.
+The bends in these simulated tracks are wider than the U-turns of the pink course track, so this does not show how the car handles very tight U-turns.
 The two longest tracks are too long for one lap in a minute at these speeds.
 
 **Training.** `src/train.py` tries random settings on 4 races and accepts them only if they also win on 6 other races. The last training (30 tries) found nothing better
@@ -158,14 +161,14 @@ seen in 94 to 98% of the pictures.
 | 10 | Recorded demonstration in class | partly: the university runs are recorded from the car and the screen, not from outside | [video 1](demo/01_FPV_Demonstration.mp4) |
 | 11 | Conclusion with results | done | below |
 | - | Simple phone web app | done | [docs/PHONE_APP.md](docs/PHONE_APP.md) |
-| - | One lap under 60 s in the lane | done on our home mat (about 40 s, no crossing seen); at the university the time is reached, the lane is not verified from outside | [results](results/README.md) |
+| - | One lap under 60 s in the lane | done on the pink course track, recorded at home (about 40 s, no crossing seen); in the runs at the university the time is reached, the lane is not verified from outside | [results](results/README.md) |
 
 ## Conclusion
 A simple method without deep learning is enough: find the dashes, look a little ahead, slow down before a bend. With it the car drove up to three laps
-in a minute on university boards it had not seen before.
+in a minute at the university, on the pink course track and on a white board it had not been tuned for.
 
 - **Delay was the hardest part.** The car reacts 0.25 to 0.55 s late. Calculating where it will be when the command arrives helped more than a different steering formula.
-- **Tuning to one track does not carry over.** The frozen controller did a lap without a visible crossing at home, but no clean lap on any university board. The general controller, built from measured
+- **Tuning to one track does not carry over.** The frozen controller did a lap without a visible crossing on the pink course track (recorded at home), but no clean lap on the other boards we tried at the university. The general controller, built from measured
   car data, did not need any change between the boards.
 - **A good simulator lap is no proof.** Our first simulated car turned too well. It became useful after we measured the real car.
 - **We should have filmed every university run from above.** Without that, we can show the laps and the times, but not that every wheel stayed in the lane.

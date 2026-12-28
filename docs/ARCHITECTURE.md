@@ -49,9 +49,9 @@ Both read the same middle line. The settings file chooses the controller.
 | Start with | `./go.sh race` | `./go.sh general 30` |
 | Settings | `config.json` | `config_general.json` |
 | Code | `Controller` in `lane.py` (Git tag `race-frozen-27dec`) | `PathController` in `path_controller.py` |
-| Made for | our home mat with two very tight U-turns | tracks we have not seen before |
+| Made for | the pink course track with its two very tight U-turns | tracks we have not seen before |
 | Method | steer toward a point ahead in the picture, plus special rules for tight U-turns | pure pursuit on the floor in centimetres |
-| Real result | home mat: laps of about 47 s and 40 s | university boards: 14 laps in five one-minute runs |
+| Real result | pink course track, driven at home: laps of about 47 s and 40 s | at the university, pink course track and two other boards: 14 laps in five one-minute runs |
 
 **General controller, step by step**
 1. Put the dashes on the floor in centimetres and join them with the part already passed. A dash that leaves the picture still counts.
@@ -87,7 +87,7 @@ XOR check in byte 14; `0x80` means center or stop.
 | Camera height | 3 cm | ruler |
 | Delay, command to picture | about 0.55 s; about 0.25 s with `FAST_VIDEO=1` | wheel-shake test; four recordings |
 | Speed at 100% | 50 cm/s (first test); 38-42 cm/s in later recordings, about 25 with a weak battery | tape measure; recordings |
-| Distance from dash to dash | 5.8 cm on the home mat | ruler |
+| Distance from dash to dash | 5.8 cm on the pink course track | ruler |
 
 Car width (2.5 cm), wheelbase (3 cm) and motor reaction (0.3 s) are estimates.
 

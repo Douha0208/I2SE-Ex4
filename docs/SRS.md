@@ -99,13 +99,13 @@ These rules concern the line only. Old pictures, old commands and a crashed prog
    Status: met on `tape_oval` and `test_loop`, both directions. (Version 0.9 asked for 3 laps. That was reached only with the
    first, too fast car model. With the measured car and the frozen settings one lap takes 41-57 s.)
 3. On the real track: one full lap < 1 minute, autonomous, staying in the lane (minimum pass).
-   Status: time reached on our practice mat (about 40 s, no crossing seen in the outside video) and on three university boards (15.6-31.5 s per lap).
+   Status: time reached on the pink course track, recorded at home (about 40 s, no crossing seen in the outside video), and at the university on three boards, one of them the pink course track (15.6-31.5 s per lap).
    On the university boards the lane was seen only from the car, so the wheels are **not verified** there.
 4. All race artifacts (videos + CSV) are stored and linked in the README.
    Status: CSV, settings and results are in [results](../results/README.md); the videos are in the GitHub release linked there.
 
 ## 6. How each requirement is checked
-"Computer" = automatic tests and simulator, without the car. Real car so far: steering, stops (wheels in the air) and camera, see [results](../results/README.md). It drove whole laps by itself on 26 and 27 December 2026. Best runs: home mat about 47 s and 40 s with the frozen controller; university boards 14 laps in five one-minute runs with the general controller. All runs: [results](../results/README.md).
+"Computer" = automatic tests and simulator, without the car. Real car so far: steering, stops (wheels in the air) and camera, see [results](../results/README.md). It drove whole laps by itself on 26 and 27 December 2026. Best runs: pink course track, driven at home, about 47 s and 40 s with the frozen controller; at the university 14 laps in five one-minute runs with the general controller. All runs: [results](../results/README.md).
 
 | Requirement | Checked by | Status |
 |---|---|---|
@@ -120,7 +120,7 @@ These rules concern the line only. Old pictures, old commands and a crashed prog
 | NFR-1, 2, 7 | recorded videos played as a live camera, 0, 1 and 3 phones watching | newest picture to command: 95% under 30 ms, 25 pictures/s on our development computer; WiFi and camera delay not included |
 | NFR-3 | `test_car_link.py`, `test_web_app.py` | OK with a pretend car. Real car, wheels in the air, from the laptop: passed on 24 and 25 December. From the phone on 27 December, wheels in the air: STOP, cable pulled out and car WiFi lost all stopped the wheels; the 3 s limit was not timed |
 | NFR-4 | installed and tested with Python 3.12 on Linux and Windows | OK |
-| NFR-5 (our own goal, not from the assignment) | real runs | time: 5 of 5 one-minute runs had at least 2 laps, each under 60 s. Lane: judged from outside only on the home mat with the frozen settings: one lap with no crossing seen (142716), one lap unclear (141159) |
+| NFR-5 (our own goal, not from the assignment) | real runs | time: 5 of 5 one-minute runs had at least 2 laps, each under 60 s. Lane: judged from outside only on the pink course track (recorded at home) with the frozen settings: one lap with no crossing seen (142716), one lap unclear (141159) |
 
 See [TESTING_STRATEGY.md](TESTING_STRATEGY.md) for the whole plan.
 
