@@ -22,25 +22,25 @@ Based on the official assignment document. State: 27 December 2026.
 - [x] Start and stop the **real car** from the phone, wheels in the air (see B).
 - [x] A 60-second race on our mat, started from the phone: drove alone and stopped by itself.
 - [ ] A **full lap** started from the phone: **pending** (first try: about 90% of a lap, slow car).
-- [x] KISS: short commands, and a [README](../README.md) for beginners.
+- [x] KISS: short commands, and a [README](../../README.md) for beginners.
 
 ### The 11 tasks
 | # | Task | State | Where |
 |---|---|---|---|
-| 1 | Repository, problem and scope in the README | done | [README](../README.md) |
-| 2 | SRS | done | [SRS.md](SRS.md) |
-| 3 | Short review of simulators | done | [SIMULATION_REVIEW.md](SIMULATION_REVIEW.md) |
+| 1 | Repository, problem and scope in the README | done | [README](../../README.md) |
+| 2 | SRS | done | [SRS.md](../SRS.md) |
+| 3 | Short review of simulators | done | [SIMULATION_REVIEW.md](../SIMULATION_REVIEW.md) |
 | 4 | Simulator as close as possible to the real car | done | `src/simulator.py`; what is measured and what is estimated is in the review |
 | 5 | Control loop in the simulator | done | same controller as on the car |
 | 6 | Overlay: lane center, wheel, speed | done | `src/process_video.py`; the dark mat is not reliable (9 of 12 pictures right) |
-| 7 | Training and benchmark, simulator and real videos | done | [README](../README.md#training-and-benchmark) |
-| 8 | Testing strategy | done | [TESTING_STRATEGY.md](TESTING_STRATEGY.md) |
-| 9 | Set of races: original, overlay, CSV with time, frame, wheel, speed at the video's frame rate | recorded and checked, 11 long runs; **giving the videos to the staff is pending** | [results](../results/README.md) |
+| 7 | Training and benchmark, simulator and real videos | done | [README](../../README.md#simulator-training-and-benchmark) |
+| 8 | Testing strategy | done | [TESTING_STRATEGY.md](../TESTING_STRATEGY.md) |
+| 9 | Set of races: original, overlay, CSV with time, frame, wheel, speed at the video's frame rate | recorded and checked, 11 long runs; **giving the videos to the staff is pending** | [results](../../results/README.md) |
 | 10 | Well-recorded demo in class | **pending** | [DEMO_CHECKLIST.md](DEMO_CHECKLIST.md) |
-| 11 | Conclusion with a short description of the results | written; **add the class result** | [README](../README.md#conclusion) |
+| 11 | Conclusion with a short description of the results | written; **add the class result** | [README](../../README.md#conclusion) |
 
 ## B. Safety: before the phone may drive the real car
-The assignment does not list these tests. They are our own rule ([SRS](SRS.md), FR-9 and FR-9b). Wheels in the air:
+The assignment does not list these tests. They are our own rule ([SRS](../SRS.md), FR-9 and FR-9b). Wheels in the air:
 Done on 27 December 2026, seen by the team, one recorded run each. **The stopping times were not measured.**
 - [x] STOP on the phone: the wheels stopped.
 - [x] USB cable pulled out: the wheels stopped.
@@ -54,7 +54,7 @@ The assignment document does not say how to hand in, so check Moodle.
 - [ ] Exact hour of the demo, and where to send the link.
 - [ ] The repository is private: the course staff must get access, or it must be made public. Look at the private pictures first (section E).
 - [ ] Full names of both team members in the README.
-- [ ] Real class result in the README and in [results](../results/README.md).
+- [ ] Real class result in the README and in [results](../../results/README.md).
 - [ ] Merge `race-pink-track` into `main` after the tests; **the default page on GitHub still shows the old `main`.**
 - [ ] After the merge: a fresh clone, `./go.sh test`, and all links work.
 
@@ -65,7 +65,7 @@ In this order, if there is time:
 - [ ] Look at the race board with `./go.sh look 40` before the first drive.
 - [ ] A stopwatch time next to the time from the CSV.
 - [ ] Lap time of a human driver, to compare (recommended in class).
-- [x] Demo video under 1 minute as a backup (recommended in class): [demo_video.mp4](demo_video.mp4).
+- [x] Demo video under 1 minute as a backup (recommended in class): [demo](../../demo/02_Autonomous_Race.mp4).
 - [x] Simulator with 8% ruined pictures (recommended in class).
 - [ ] Better result on the dark mat; only after the demo, because it would change the frozen program.
 

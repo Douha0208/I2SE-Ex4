@@ -1,6 +1,6 @@
 # Part B: at the track
 
-Only after [part A](WINDOWS_HARDWARE_TEST.md). One person at the laptop (window clicked, finger on **SPACE**),
+Only after [part A](../WINDOWS_HARDWARE_TEST.md). One person at the laptop (window clicked, finger on **SPACE**),
 one person next to the car. **Nobody else touches the car or the laptop during a run.**
 Bring: chargers, tape measure, A4 paper, tape, this page printed, a USB stick.
 
@@ -32,7 +32,7 @@ Start every PowerShell with `cd C:\I2SE-Ex4`. **Every run is recorded by itself*
 ```powershell
 .venv\Scripts\python src\review_run.py --laps 0 --off 0 --note "what happened"
 ```
-With the [phone app](PHONE_APP.md) you type the same numbers on the phone instead.
+With the [phone app](../PHONE_APP.md) you type the same numbers on the phone instead.
 `--laps` = full laps, `--off` = how often a wheel left the lane. It must say `recording  valid`.
 
 ## 1. Set up (10 minutes)

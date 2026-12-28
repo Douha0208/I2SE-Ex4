@@ -2,7 +2,7 @@
 # Track-day helper for Ubuntu / WSL (go.bat is the same for Windows PowerShell).
 cd "$(dirname "$0")" || exit 1
 PY=.venv/bin/python
-[ -x $PY ] || { echo "No .venv here. Install first: see docs/HANDOFF.md"; exit 1; }
+[ -x $PY ] || { echo "No .venv here. Install first: see README.md"; exit 1; }
 NETSH=$(command -v netsh.exe || echo /mnt/c/Windows/System32/netsh.exe)
 
 on_car_wifi() {
@@ -68,7 +68,7 @@ case "$cmd" in
     I2SE_CONFIG=config_general.json FAST_VIDEO=1 $PY src/drive_car.py --show --seconds 60 --max-speed "${1:-30}" "${@:2}" ;;
   phone)
     if [ -x "$NETSH" ]; then
-      echo "WSL: the address printed below may not work from the phone. See 'Phone app' in docs/HANDOFF_24DEC.md."
+      echo "WSL: the address printed below may not work from the phone. See docs/PHONE_APP.md."
       echo "Addresses of this computer in Windows:"; "${NETSH%netsh.exe}ipconfig.exe" | grep -a IPv4
     fi
     need_car; $PY src/web_app.py "$@" ;;

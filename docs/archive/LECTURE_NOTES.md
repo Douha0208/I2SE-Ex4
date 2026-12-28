@@ -1,7 +1,7 @@
 # Ex4: what the lecturer said in class (Oct 28 to Dec 20, 2026), checked against this project
 
 **Official requirements** are only the 11 tasks, the pass condition and the phone app in the assignment document; their status is in the
-[README](../README.md#assignment-tasks). The list below also has **recommendations** from class. Official: 1, 5, 6, 8, 9, 14 (a testing strategy), 16 (README, SRS,
+[README](../../README.md#assignment-tasks). The list below also has **recommendations** from class. Official: 1, 5, 6, 8, 9, 14 (a testing strategy), 16 (README, SRS,
 results). All others, and the video length, the issues and the 8% bad pictures, are recommendations.
 
 | # | What was said (date) | Status in this project |

@@ -158,7 +158,7 @@ Only after `./go.sh drive` works. Start it with `./go.sh phone`; it prints a PIN
 | Drive, wheels in the air, **lock the phone** | wheels stop after about 3 s |
 | Drive on the track, 1 lap | press LAP at the mark, save the result |
 
-Take a screenshot and film the phone and the car together. More: [PHONE_APP.md](PHONE_APP.md).
+Take a screenshot and film the phone and the car together. More: [PHONE_APP.md](../PHONE_APP.md).
 
 ## 5. Evidence checklist (we cannot come back)
 Everything a run records is in `output/race_<time>/`: `original.mp4`, `overlay.mp4`, `controls.csv`, `config.json`, `result.json`.

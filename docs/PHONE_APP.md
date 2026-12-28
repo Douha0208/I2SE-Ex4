@@ -25,6 +25,7 @@ netsh interface portproxy add v4tov4 listenport=8000 listenaddress=0.0.0.0 conne
 New-NetFirewallRule -DisplayName "I2SE phone app" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow
 ```
 The Ubuntu address can change after a restart. Then remove the old rule (last section) and add the new address.
+In the first command, `172.18.17.44` is the address of **our** computer: replace it with yours.
 
 **Every time:**
 1. Phone: WiFi off, USB cable in, then *Settings > Connections > Mobile Hotspot and Tethering > USB tethering* on.

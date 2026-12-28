@@ -61,7 +61,7 @@ Do the steps in order. Copy each command into **PowerShell**, one at a time. Wri
     ```powershell
     .venv\Scripts\python src\hw_check.py stops
     ```
-    - One of the first four fails: **do not put the car on the floor.** Stop here and tell us.
+    - One of the first four fails: **do not put the car on the floor.** Stop here and find the reason first.
     - "WiFi lost" fails: a program cannot stop the car then. Always keep a hand next to it.
     - The wheels never turn: run it again with ` --speed 60` at the end.
 17. [ ] Connect to the car's WiFi again.
@@ -100,7 +100,7 @@ Do the steps in order. Copy each command into **PowerShell**, one at a time. Wri
     ```
 23. [ ] With a ruler: front axle to rear axle, and the width of the car (outside of the wheels).
 
-## F. Save and send
+## F. Save
 
 24. [ ] Type in what you measured. Not measured, and all TRACK questions: just Enter. At the end answer `y`.
     ```powershell
@@ -110,9 +110,7 @@ Do the steps in order. Copy each command into **PowerShell**, one at a time. Wri
     ```powershell
     .venv\Scripts\python src\config.py ready
     ```
-26. [ ] Send us these three things: `C:\I2SE-Ex4\config.json`, `C:\I2SE-Ex4\output\hw_camera.png`, and the table below.
-27. [ ] **Wait for our answer.** We train the controller with your numbers and tell you the first safe speed.
-    After that: [TRACK_DAY.md](TRACK_DAY.md).
+26. [ ] First drive: slow and short, one person beside the car, for example `.\go drive 5 30`. Then the [race commands](../README.md#drive-the-real-car).
 
 ## Results
 | Step | Measurement | Result |

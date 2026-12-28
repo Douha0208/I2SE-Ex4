@@ -1,6 +1,49 @@
-# Our real races, 27 December 2026
+# Results of the real car
 
-Pink practice mat, 70 x 100 cm, about 3.1 m per lap, standing start, nobody steers. All eleven runs longer than 25 s are listed, also the bad ones.
+All runs were driven by the program; nobody steered. Lap times come from the car's camera and the CSV clock, not from a stopwatch.
+There was **no official competition result** to report: we have no recording or document of a judged race.
+
+## 1. University boards, 27 December 2026, evening (Building 58)
+
+One-minute runs with the **general controller**, `./go.sh general 30`, settings `config_general.json`:
+
+| Run | Board | Full laps in 60 s | Lap times (about +-0.5 s) |
+|---|---|---|---|
+| [175128](races/race_20261227_175128) | pink floor mat | 3 | 18.3, 18.6, 19.0 s |
+| [180858](races/race_20261227_180858) | pink floor mat | 3 | 17.7, 17.9, 18.1 s |
+| [181835](races/race_20261227_181835) | white table board | 3 | 15.9, **15.6**, 16.5 s |
+| [182508](races/race_20261227_182508) | pink table mat, longer track | 2 | 26.0, 31.5 s |
+| [184418](races/race_20261227_184418) | pink floor mat | 3 | 17.4, 17.5, 17.5 s ([video 1](../demo/01_FPV_Demonstration.mp4)) |
+
+**14 full laps in five runs, each lap under 60 s.** We looked at one picture every 0.6 s of all five runs: the car stays on the board,
+follows the dashed line, and no hand touches it.
+
+**Not verified:** these runs were not filmed from outside. The front camera does not show the wheels, so we cannot prove that no wheel touched
+a side line. We tried to calculate it from the camera picture, but the method was wrong on a run that we know from an outside video, so we do not use it.
+
+Other runs of that evening longer than 25 s:
+
+| Run | Controller | Board | Result |
+|---|---|---|---|
+| [171336](races/race_20261227_171336) | frozen | white table board | 1 lap in about 44 s; outside video: **a rear wheel on or over the inner line** in both ends |
+| [173943](races/race_20261227_173943) | general | second white table board | 3 laps (13.1, 15.3, 11.8 s), stopped by hand |
+| [174420](races/race_20261227_174420) | frozen | pink table mat | no lap: ended at the outer edge |
+| [174504](races/race_20261227_174504) | frozen | pink table mat | no lap: left the mat at about 36 s and was put back by hand |
+| [174620](races/race_20261227_174620) | general | pink table mat | 2 laps (17.2, 18.3 s), stopped by hand |
+| [174800](races/race_20261227_174800) | general | pink table mat | 1 lap (18.2 s), stopped by hand |
+| [175023](races/race_20261227_175023) | general | pink table mat | 1 lap (21.1 s), stopped by hand |
+| [180607](races/race_20261227_180607) | general, **limit 40** | pink floor mat | 2 laps, then **drove off the mat** in the third |
+| [183226](races/race_20261227_183226) | general | pink floor mat | stopped after about 8 s, no lap |
+
+One more run (`181445`, 39 s) never drove: the line was not found at the start. Another 16 recordings were shorter than 25 s (aborted starts and short tries).
+In one of them (`181719`, 21 s) the frozen controller left a white floor board after about 15 s.
+
+**What we learned:** the frozen controller is tuned to our home mat and did not carry over to these boards. The general controller did, at speed limit 30.
+
+## 2. Home mat, 27 December 2026
+
+Pink mat, 70 x 100 cm, about 3.1 m per lap, two very tight U-turns. All eleven runs longer than 25 s, also the bad ones. The controller in `lane.py` was improved
+between the runs; the last three used the same, now frozen settings.
 
 | Run | Recorded | Pictures | First lap | Lane, judged from the phone video |
 |---|---|---|---|---|
@@ -16,7 +59,9 @@ Pink practice mat, 70 x 100 cm, about 3.1 m per lap, standing start, nobody stee
 | **[142716](races/race_20261227_142716)** | 46.4 s | 1162 | **about 40 s** | **no crossing seen; closest about 2-4 mm (estimate)** |
 | [162502](races/race_20261227_162502) | 59.9 s | 1492 | **no full lap**: about 90% in 60 s | started from the phone; not filmed from outside, so the wheels were not judged |
 
-The last three used the same, now frozen settings, but in 162502 the speed never went above 25% (see below). The settings changed between the earlier runs.
+In 162502 the speed never went above 25% (see below).
+In 142716 ([video 2](../demo/02_Autonomous_Race.mp4)) the lap itself has no visible crossing. About four seconds **after** the lap, in the next corner, a rear wheel comes
+up to the inner line and may touch it.
 
 ## What is in a race folder
 | File | Here in Git | Content |
@@ -24,12 +69,13 @@ The last three used the same, now frozen settings, but in 162502 the speed never
 | `controls.csv` | yes | `time, frame, wheel, speed`, one row for every camera picture (25 per second), plus `processed` and `line` |
 | `config.json` | yes | the settings of this run |
 | `result.json` | yes | laps, how often off the lane, what we saw, numbers from the CSV |
-| `original.mp4` | too big | the car's camera, nothing drawn |
-| `overlay.mp4` | too big | the same pictures with the yellow middle line, wheel and speed |
-| `phone.mp4` | too big | filmed from outside |
+| `original.mp4` | in the release | the car's camera, nothing drawn |
+| `overlay.mp4` | in the release | the same pictures with the yellow middle line, wheel and speed |
 
-The videos (about 870 MB) are kept next to the repository in `submission/races`, with a list of check sums. The original
-videos show the room and people at home, so they are given only to the course staff.
+**Videos of the main runs** (175128, 180858, 181835, 182508, 184418, 171336, 141159, 142716) are in the GitHub release
+[race-evidence](https://github.com/Douha0208/I2SE-Ex4/releases/tag/race-evidence): `original` and `overlay` of every run. In these copies the room
+above the track is blurred because it shows people. Every picture is kept, so **picture N still belongs to CSV row N**. The unchanged files are kept by the team
+and can be shown to the course staff.
 
 ## The race started from the phone (162502)
 - **Worked:** started from the phone, drove alone, and stopped by itself after 60 s.
@@ -42,12 +88,12 @@ videos show the room and people at home, so they are given only to the course st
 - **Lane:** in the car's camera it followed the dashes to the end. This does not show if a wheel touched a side line.
 
 ## Is every recording complete?
-`python src/check_recording.py <folder>` really decodes both videos and counts. All 31 recordings of 27 December are **VALID**:
+`python src/check_recording.py <folder>` really decodes both videos and counts. All 31 recordings from the home mat and all recordings from the university evening are **VALID**:
 the number of pictures in `original.mp4`, in `overlay.mp4` and rows in `controls.csv` is the same, so row N belongs to picture N.
 The video length differs from the real time by at most 2.5%, because the camera does not send exactly evenly; **use the `time` column for exact times.**
 A picture that the controller skipped to stay up to date is still recorded, with `processed` = 0.
 
-The other 20 recordings of that day: 15 attempts shorter than 25 s, 2 tests of the phone app in "look only" mode (no driving), and the 3 safety tests below.
+The other 20 recordings from home: 15 attempts shorter than 25 s, 2 tests of the phone app in "look only" mode (no driving), and the 3 safety tests below.
 
 ## Safety tests from the phone
 Wheels in the air, real car, phone on the USB cable. The team saw the wheels stop in all three tests. **The stopping times were not measured.**
@@ -60,6 +106,6 @@ The recordings only show that the program drove and then ended (`161606`, `16170
 | Laptop disconnected from the car's WiFi | wheels stopped |
 
 ## How we got the lap times
-Not with a stopwatch. We looked for the moment when the car's camera shows the start picture again and read the time in the CSV:
-about +-1 s, for the last two runs about +-0.5 s. The lane was judged picture by picture in the phone video. When the car's body hides
-a wheel, its place is an estimate from the visible wheels.
+We look for the moment when the car's camera shows the start picture again and read the time in the CSV: about +-0.5 s, for the runs before 141159 about +-1 s.
+For the university runs a small program compared the pictures, and we checked every lap by eye. On the home mat the lane was judged picture by picture in the phone video.
+When the car's body hides a wheel, its place is an estimate from the visible wheels.

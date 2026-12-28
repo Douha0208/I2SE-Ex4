@@ -21,9 +21,9 @@
 | הקלטה של כל נסיעה: וידאו, וידאו עם סימונים, CSV | עובד |
 | חלון חי עם שעון. Enter = סוף הקפה | עובד. ספירת ההקפות עוד לא נוסתה בנסיעה |
 | סימולטור, אימון ו-benchmark | עובד |
-| אפליקציית טלפון | עובדת בטלפון אמיתי בכבל USB: מצלמה חיה וסימולטור. העצירות נבדקו עם גלגלים באוויר (כפתור STOP, ניתוק כבל, ניתוק WiFi); הזמן לא נמדד. מרוץ של 60 שניות מהטלפון עבד ונעצר לבד, אבל הגיע רק לכ-90% מהקפה. [הוראות](PHONE_APP.md) |
+| אפליקציית טלפון | עובדת בטלפון אמיתי בכבל USB: מצלמה חיה וסימולטור. העצירות נבדקו עם גלגלים באוויר (כפתור STOP, ניתוק כבל, ניתוק WiFi); הזמן לא נמדד. מרוץ של 60 שניות מהטלפון עבד ונעצר לבד, אבל הגיע רק לכ-90% מהקפה. [הוראות](../PHONE_APP.md) |
 | מרוץ רשמי של 60 שניות | `./go.sh race` |
-| סרטון הדגמה, 50 שניות | [demo_video.mp4](demo_video.mp4) |
+| סרטון הדגמה, 50 שניות | [demo](../../demo/02_Autonomous_Race.mp4) |
 | בדיקות אוטומטיות | כולן עוברות |
 | מסמכים: SRS, סקירת סימולטורים, אסטרטגיית בדיקות, הערות מההרצאות | כתובים |
 
@@ -62,9 +62,9 @@ cd ~/I2SE-Race && python3 -m venv .venv && .venv/bin/pip install -r requirements
 
 **4.** לשים את המכונית בעיגול האדום, המקווקו מתחת לאמצע שלה, **האף אל התנור והחלון**. בכיוון ההפוך היא לא יכולה לעבור את עיקולי ה-U.
 
-![מיקום ההתחלה](images/start_position.jpg)
+![מיקום ההתחלה](../images/start_position.jpg)
 
-![מה המצלמה צריכה לראות](images/start_camera_view.jpg)
+![מה המצלמה צריכה לראות](../images/start_camera_view.jpg)
 
 **5.** 3 נסיעות מאותו מקום, ולצלם מלמעלה:
 
@@ -116,13 +116,3 @@ Windows PowerShell:
 
 </div>
 
-## For Claude (start here)
-- Real car = the small WLtoys FPV RC car. Branch `race-pink-track`; explain to the students in simple Hebrew, one step at a time, with exact commands.
-- **Do not change the first bend.** After every change to `src/lane.py` or `config.json`, run `tools/compare_commands.py HEAD output/race_...` on the recordings: the commands up to the end of the first bend must stay the same.
-- They want: follow the dashed line everywhere, slow in bends, speed up gradually after them, a whole lap back to the start. No new track. With every drive request, show the start photo above.
-- Last change: U-turns on the outer side of the lane, and no false off-mat stop in window light. Driven twice (run 141159 about 47 s, run 142716 about 40 s). Frozen (git tag `race-frozen-27dec`): change it only for a problem seen in a recording. Code: `Controller.u_turn()`, `hold_turn()`, `line_across()` in `src/lane.py`; settings `u_turn_deg`, `hold_turn_s`, `wide_dash`.
-- These rules only work for **right** U-turns. The car turns left with a 40 cm circle and cannot make the left ones.
-- A replay is open loop: it shows the decision on the same pictures, not where the car would have gone.
-- After a drive: read `output/race_*/controls.csv` and look at `overlay.mp4` around the moment the line is lost.
-- Simulator: standard tracks pass. On extra tight U-turns (`tools/u_turn_sim.py`, radius 12.5-18 cm) all runs finished a lap, but some left the lane for a moment.
-- Tests: `./go.sh test`, about 3 minutes. What the lecturer asked for: [LECTURE_NOTES.md](LECTURE_NOTES.md).

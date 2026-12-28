@@ -1,0 +1,16 @@
+{
+  "seconds": 45.4,
+  "line_seen_percent": 99.9,
+  "longest_unseen_frames": 1,
+  "mean_speed": 19,
+  "full_steering_percent": 12.8,
+  "wheel_zigzag": 2.9,
+  "laps": 1,
+  "lap_times_s": [
+    43.5
+  ],
+  "off": 2,
+  "controller": "frozen",
+  "note": "white table board; one lap in about 44 s (+-1 s); phone video: a rear wheel on or over the inner line in both ends, so not a clean lap",
+  "recording": "valid"
+}

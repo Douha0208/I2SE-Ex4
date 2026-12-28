@@ -1,5 +1,5 @@
 # Software Requirements Specification (SRS)
-**Project:** Ex4 – The Amazing Race: autonomous FPV RC car  **Version:** 1.0, 27 December 2026 (matches the program; what is not tested yet is marked **open**)
+**Project:** Ex4 – The Amazing Race: autonomous FPV RC car  **Version:** 1.1, 28 December 2026 (matches the submitted program)
 
 ## 1. Introduction
 ### 1.1 Purpose
@@ -65,6 +65,7 @@ Students (not only CS) running a race – the system must be simple to install a
 | FR-11a | Training: search controller settings, accept them only on races not used for the search. | Must |
 | FR-11b | Guided checks and measurements of the real car (`hw_check.py`). | Should |
 | FR-13 | Official race: one command drives exactly 60 s with the frozen settings, records, and stops (`go.sh race`, `go race`). | Must |
+| FR-14 | A general controller for unknown tracks, with its own settings file and no track shape, turn order or times in the code (`go.sh general`). | Must |
 | FR-12 | Tune parameters (thresholds, gains, speeds) from a config, no code change. | Should |
 
 ## 4. Non-functional requirements
@@ -84,14 +85,15 @@ Students (not only CS) running a race – the system must be simple to install a
    Status with the race settings: white board 94% (34/36) - **one frame below the goal**; dark mat 75% (9/12) - **not met**.
 2. In the simulation, the car finishes ≥ 1 lap in 60 s with no off-track event, on a track of about our size or longer.
    Status: met on `tape_oval` and `test_loop`, both directions. (Version 0.9 asked for 3 laps. That was reached only with the
-   first, too fast car model. With the measured car one lap takes 41-57 s, so 3 laps in a minute are not possible.)
+   first, too fast car model. With the measured car and the frozen settings one lap takes 41-57 s.)
 3. On the real track: one full lap < 1 minute, autonomous, staying in the lane (minimum pass).
-   Status: reached on our practice mat (about 40 s, no crossing seen); **open on a race board**.
+   Status: time reached on our practice mat (about 40 s, no crossing seen in the outside video) and on three university boards (15.6-31.5 s per lap).
+   On the university boards the lane was seen only from the car, so the wheels are **not verified** there.
 4. All race artifacts (videos + CSV) are stored and linked in the README.
-   Status: CSV, settings and results are in [results](../results/README.md); the videos are too big for Git and are kept as files.
+   Status: CSV, settings and results are in [results](../results/README.md); the videos are in the GitHub release linked there.
 
 ## 6. How each requirement is checked
-"Computer" = automatic tests and simulator, without the car. Real car so far: steering, stops (wheels in the air) and camera, see [HANDOFF.md](HANDOFF.md). It drove whole laps by itself on 26 and 27 December 2026. The last two (27 December, runs 141159 and 142716, practice mat, same settings) took about 47 s and 40 s with no clear line crossing; in the first a short touch of the inner line at the second U-turn is possible. All runs: [README](../README.md).
+"Computer" = automatic tests and simulator, without the car. Real car so far: steering, stops (wheels in the air) and camera, see [results](../results/README.md). It drove whole laps by itself on 26 and 27 December 2026. Best runs: home mat about 47 s and 40 s with the frozen controller; university boards 14 laps in five one-minute runs with the general controller. All runs: [results](../results/README.md).
 
 | Requirement | Checked by | Status |
 |---|---|---|
@@ -99,17 +101,17 @@ Students (not only CS) running a race – the system must be simple to install a
 | FR-2, 2a, 2b | `evaluate_lane.py`, `test_detection.py` | white board OK, dark mat not good enough |
 | FR-5, 6 | `test_car_link.py`, `test_lane.py` | OK with a pretend car, and on the real car in our runs |
 | FR-8, 11, 11a, 12 | `simulator.py`, `test_benchmark.py`, `test_config.py` | OK, with measured car numbers (car width, wheelbase, motor and line width are still estimated) |
-| FR-9 to 9c, 10 | `test_web_app.py`, and used in a phone-size browser | OK with a pretend car. Real phone over USB: simulator and live camera work (27 December). START, STOP and lost phone (cable pulled out) with the real car: passed on 27 December, wheels in the air, stopping time not measured. A 60 s race on the mat from the phone ran and stopped by itself, but reached only about 90% of a lap. **Full lap from the phone: open** |
+| FR-9 to 9c, 10 | `test_web_app.py`, and used in a phone-size browser | OK with a pretend car. Real phone over USB: simulator and live camera work (27 December). START, STOP and lost phone (cable pulled out) with the real car: passed on 27 December, wheels in the air, stopping time not measured. A 60 s race on the mat from the phone ran and stopped by itself, but reached only about 90% of a lap. A full lap started from the phone was **not reached** |
 | FR-11b | `test_hardware_tools.py` | OK with a pretend car, and used on the real car |
-| FR-13 | race command with a recorded video and a pretend car | OK on Linux: stopped at 60.0 s, recording complete. Real car and Windows: **open** |
+| FR-13 | race command with a recorded video and a pretend car | OK: five one-minute runs of the real car stopped by themselves after 60 s (general controller, 27 December) |
+| FR-14 | `test_path_controller.py`, simulator, five one-minute runs at the university | OK, weak point: U-turns tighter than about 12 cm radius |
 | NFR-1, 2, 7 | recorded videos played as a live camera, 0, 1 and 3 phones watching | newest picture to command: 95% under 30 ms, 25 pictures/s on our development computer; WiFi and camera delay not included |
 | NFR-3 | `test_car_link.py`, `test_web_app.py` | OK with a pretend car. Real car, wheels in the air, from the laptop: passed on 24 and 25 December. From the phone on 27 December, wheels in the air: STOP, cable pulled out and car WiFi lost all stopped the wheels; the 3 s limit was not timed |
 | NFR-4 | installed and tested with Python 3.12 on Linux and Windows | OK |
-| NFR-5 | [TRACK_DAY.md](TRACK_DAY.md) | practice mat: 2 of 2 with the present settings; 3 more tries open |
+| NFR-5 (our own goal, not from the assignment) | real runs | time: 5 of 5 one-minute runs had at least 2 laps, each under 60 s. Lane: verified from outside only on the home mat (2 laps) |
 
 See [TESTING_STRATEGY.md](TESTING_STRATEGY.md) for the whole plan.
 
-## 7. Open questions
-- Which board is used in the race, and may we choose the driving direction? (Our car cannot make tight **left** U-turns.)
+## 7. Answered questions
 - Answered: a phone cannot join the car's WiFi together with the laptop; USB tethering works.
 - Answered: the motor starts at throttle byte 144-150; about 20 cm/s at speed 40%.

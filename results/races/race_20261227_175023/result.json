@@ -1,0 +1,16 @@
+{
+  "seconds": 37.6,
+  "line_seen_percent": 97.7,
+  "longest_unseen_frames": 7,
+  "mean_speed": 27,
+  "full_steering_percent": 21.4,
+  "wheel_zigzag": 2.2,
+  "laps": 1,
+  "lap_times_s": [
+    21.1
+  ],
+  "off": null,
+  "controller": "general",
+  "note": "pink table mat; stopped by hand; laps read from the car camera; wheels not judged: no outside video",
+  "recording": "valid"
+}

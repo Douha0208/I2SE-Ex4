@@ -46,7 +46,8 @@ What we pay for it: no ready-made proof that it is realistic. So we check it lik
 **So a good lap in the simulator is no proof of a good lap on the real track.** We saw it ourselves: the first settings had 10 of 10 safe
 races with guessed car numbers and failed in the first real bends, because the simulated car turned about 4 times tighter than the real
 one. After we put in the measured circles and delay, the frozen race settings are safe in 6 of 10 benchmark races (speed cap 50%), and
-the same settings drove two laps in a row on the real mat. The simulator was good for finding problems and comparing settings; the last
+the same settings drove two laps in a row on the real mat. The general controller was then developed in the simulator with the newer measured
+numbers in `config_general.json` (38 cm/s, delay 7 frames) and drove 14 laps in five minutes on university boards it had not seen. The simulator was good for finding problems and comparing settings; the last
 tuning came from real recordings.
 
 ## Sources

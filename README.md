@@ -1,257 +1,183 @@
-# Ex4 – The Amazing Race: Real-time Autonomous Control of RC Cars
+# Ex4 - The Amazing Race: autonomous FPV RC car
 
-Intro to Software Engineering (I2SE), Exercise 4, Ariel University.
-Team: Doha Gabali, Malak (GitHub `Malak1601`).
+Introduction to Software Engineering (I2SE), Exercise 4, Ariel University.
+Team: Doha Gabali (`Douha0208`) and Malak (`Malak1601`).
 
-**A small FPV car drives a full lap by itself, in about 40 seconds.** Its camera picture goes to a laptop, the laptop finds
-the dashed middle line and sends wheel and speed back. Nobody steers.
+A small RC car drives around a track by itself. Its front camera sends video to a laptop, the laptop finds the dashed middle line and sends
+steering and speed back. Nobody steers.
 
-[![Demo video](docs/images/demo_frame.jpg)](docs/demo_video.mp4)
+## Demonstration videos
 
-**[Demo video, 50 seconds](docs/demo_video.mp4)** (real speed; the room is blurred for privacy) ·
-[Results of all races](results/README.md) · [Checklist for the live demo](docs/DEMO_CHECKLIST.md) · [Submission checklist](docs/SUBMISSION_CHECKLIST.md) · [Phone app](docs/PHONE_APP.md)
+| 1. What the car sees (computer screen) | 2. The car on the track (from above) |
+|---|---|
+| [![Video 1](docs/images/video_01.jpg)](demo/01_FPV_Demonstration.mp4) | [![Video 2](docs/images/video_02.jpg)](demo/02_Autonomous_Race.mp4) |
+| **[01_FPV_Demonstration.mp4](demo/01_FPV_Demonstration.mp4)** (47 s) | **[02_Autonomous_Race.mp4](demo/02_Autonomous_Race.mp4)** (44 s) |
+| University, 27 December 2026, run 184418, general controller. Screen recording from second 12.8 to the end of a 60 s race: end of lap 1, laps 2 and 3, start of lap 4. | Our home mat, 27 December 2026, run 142716, frozen controller. One full lap in about 40 s. |
 
-## Problem
-A mini FPV RC car streams video from a front camera over WiFi. Our software must
-**watch that video and drive the car by itself** (no human in the loop), completing
-as many laps of a lane track as possible in **1 minute** without leaving the lane.
+If GitHub does not play a video, press **Download raw file** on its page. The two videos show **different runs**. Both are at real speed, without
+sound, and the surroundings are blurred for privacy. The bar at the bottom of each video was added afterwards; its times come from the run's CSV file.
 
-Minimum to pass: **one full lap in under 1 minute, staying in the lane.** The track may change.
+## Results
 
-## Scope
-In scope: finding the middle line on FPV video, wheel and speed commands, an overlay video and a CSV file
-`time, frame, wheel, speed`, a simulator, live control of the real car
-(protocol from [naomital/my-car-control](https://github.com/naomital/my-car-control/tree/master)), a simple phone web app,
+| Where | Controller | Result on the real car | Was the lane checked from outside? |
+|---|---|---|---|
+| University boards (3 different) | general, speed limit 30% | **five 60 s runs: 3, 3, 3, 3 and 2 full laps**, 15.6 to 31.5 s per lap | **no**: no outside video, so wheels touching a side line cannot be excluded |
+| Home mat | frozen | 2 laps with the same settings: about 47 s and **about 40 s** | yes: no crossing seen in the 40 s lap; a short touch is possible in the 47 s lap |
+| University white board | frozen | 1 lap in about 44 s | yes: **a rear wheel was on or over the inner line** |
+| Home mat, started from the phone | frozen | about 90% of a lap in 60 s | no |
+
+We have no recording of a judged competition race, so we do not claim one. All runs, also the failed ones: **[results/README.md](results/README.md)**.
+Original videos, overlay videos and CSV files: [release race-evidence](https://github.com/Douha0208/I2SE-Ex4/releases/tag/race-evidence)
+and [results/races](results/races).
+
+## Problem and scope
+**Problem.** Drive a mini FPV car around a lane track using only its camera, with no human in the loop. Complete as many laps as possible in
+one minute without leaving the lane. The minimum is one full lap in under one minute. The track may change.
+
+**In scope:** middle-line detection on FPV video, steering and speed control, overlay video and CSV, a simulator, the real car, a simple phone web app,
 training, benchmark, tests and recorded races.
+**Out of scope:** reverse driving, obstacles, other cars, hardware changes, deep learning.
 
-Out of scope: reverse driving, obstacles, other cars, changing the car's hardware, deep learning.
-
-## Quick start (no car needed)
+## Install
+Python 3.12, tested on Linux (Ubuntu in WSL) and Windows 11.
 ```bash
+git clone https://github.com/Douha0208/I2SE-Ex4.git
+cd I2SE-Ex4
 python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python src/simulator.py --track tape_oval --max-speed 50     # a 60 s race in the simulator -> output/sim_*
-python src/process_video.py videos/<your_video>.mp4          # yellow line, wheel and speed on a video -> output/
-python src/web_app.py                                        # the phone app; choose "Simulator"
-python -m unittest discover -s tests                         # 103 automatic tests, a few minutes
+.venv/bin/pip install -r requirements.txt
 ```
-On Windows use `py -3.12 -m venv .venv` and `.venv\Scripts\activate`. Tested with Python 3.12 on Linux (WSL) and Windows.
-Put the course FPV videos (the folder in the assignment) in `videos/`.
+Windows PowerShell: `py -3.12 -m venv .venv`, then `.venv\Scripts\pip install -r requirements.txt`. In the commands below write
+`.venv\Scripts\python` instead of `.venv/bin/python`, and `.\go` instead of `./go.sh`.
+If no window opens on Ubuntu: `sudo apt install -y python3-venv libsm6 libice6 libgl1 libglib2.0-0 libxkbcommon-x11-0 libfontconfig1`
+
+## Run without a car
+| What | Command |
+|---|---|
+| Simulator, 60 s race | `.venv/bin/python src/simulator.py --track tape_oval --max-speed 50` |
+| Simulator with the general controller | `I2SE_CONFIG=config_general.json .venv/bin/python src/simulator.py --track tape_oval --max-speed 30` |
+| Overlay on a recorded video | `.venv/bin/python src/process_video.py my_video.mp4` |
+| Phone web app (choose "Simulator") | `.venv/bin/python src/web_app.py` |
+| All automatic tests (111, about 4 minutes) | `.venv/bin/python -m unittest discover -s tests` |
+
+Results are written to `output/`. In PowerShell set the settings file first: `$env:I2SE_CONFIG="config_general.json"`.
 
 ## Drive the real car
-1. Charge the car, switch it on, connect the laptop to its WiFi (`WL_FPV_CAR_...`).
-2. Put the car on the dashed line at the [start position](docs/images/start_position.jpg).
-3. Race:
+1. Charge the car, switch it on, and connect the laptop to its WiFi (`WL_FPV_CAR_...`).
+2. First time with a car: check that it stops, wheels in the air: `./go.sh stops`. Full guide: [docs/WINDOWS_HARDWARE_TEST.md](docs/WINDOWS_HARDWARE_TEST.md).
+3. Put the car on a dash, pointing along the line. One person stays next to it.
+4. Start a race. It lasts 60 s, stops by itself and is recorded in `output/race_<time>/`.
 
-| | Ubuntu / WSL | Windows PowerShell |
-|---|---|---|
-| **Official minute: 60 s, then it stops by itself** | `./go.sh race` | `.\go race` |
-| Look only, the car stands still | `./go.sh look 30` | `.\go look 30` |
-| From the phone | `FAST_VIDEO=1 ./go.sh phone` | `$env:FAST_VIDEO="1"; .\go phone` |
-
-Click the camera window first: **SPACE** = stop, **ENTER** = the car crossed the start line (prints the lap time).
-Every run is recorded by itself. First time with a car: [docs/WINDOWS_HARDWARE_TEST.md](docs/WINDOWS_HARDWARE_TEST.md).
-
-**All numbers to tune** are in [`config.json`](config.json); each one says if it is `measured`, `estimated`, from the `starter`
-code or `chosen` by us. The driving settings are frozen (git tag `race-frozen-27dec`).
-
-## How it works (KISS)
-Two track styles, chosen with `track_style` in `config.json` or `--style`:
-**white** (white board, black solid edges, black dashed middle line) and **dark** (printed dark mat,
-white dashed middle line). Like the example in the assignment, the yellow "middle line" is the dashed line.
-1. **Mask:** pixels that stand out from the mat right around them, so shadows and dark images are fine.
-   On the dark mat colored paint (yellow, green, red, blue) is ignored: the dashes are white.
-2. **Blobs:** long blobs = edge lines (blue dots in the overlay). Small blobs with mat all around = maybe dashes.
-3. **Middle line:** the maybe-dashes are placed on the flat floor (simple perspective). There real
-   dashes have about the same size and distance, and point along the line. The best row of dashes that
-   starts near the car wins; one missing dash is allowed. No good row -> "not seen", never a guess.
-4. **Controller ("follow the carrot"):** pick the point on the yellow line 36% of the image
-   height ahead (green dot) and steer toward it: the farther the point is to the side, the more wheel. Extra rules for
-   the real car: slow down for a bend seen ahead, stay close to the nearest dash, and in a right U-turn first move to the
-   outer side and then use full lock (the car needs a circle of 24 cm to the right, 40 cm to the left).
-5. Line not seen in this frame → hold the wheel and brake at once (thin gray line in the overlay);
-   not seen for more than 10 frames → full stop. When the line is back, the car speeds up again.
-6. Camera images wider than 848 px are shrunk first (faster, and the thresholds fit).
-
-
-### Is it the right line?
-We marked the true middle line by hand in 84 random frames of the 7 course videos (`tests/lane_labels.json`). Three videos
-were used for tuning, the other four only for the final score. *Correct* = the steering target is on the true line and the
-wheel differs by at most 10%. Measured on 27 December 2026 with the frozen race settings:
-
-| Frames not used for tuning | First version | Race settings |
-|---|---|---|
-| white board (videos 4, 7, 8) | 25/36 = 69% | **34/36 = 94%** |
-| dark mat (2026110811270800) | 2/12 = 17% | **9/12 = 75%** |
-
-An earlier version (branch `m4-web-app`) had 35/36 and 8/12, and saw no line in 24 of 24 pictures of a room without a track;
-that last test was not repeated. On our own pink mat we looked at 60 random pictures of the two good laps: the line was
-shown in 53 and was right in all 53; in the other 7 the dashes were out of view or cut off in a U-turn.
-Small samples, so read them as "good" or "not good enough", not as exact numbers.
-
-**Known limits**
-- **Dark mat:** not reliable enough for a race.
-- **Left U-turns:** the car's left circle is 40 cm wide, too wide for our mat. We drive in the direction where the U-turns go right.
-- **Camera tilt matters:** check `horizon` in `config.json` on another car.
-- Dashes must be about `dash_step` camera heights apart, and 3 of them must be visible to start.
-
-## Driving the real car (`src/drive_car.py`)
-```
-car camera --RTSP--> lane.py (middle line -> wheel%/speed%) --UDP 20x/s--> car
-```
-Protocol from the course starter code
-([naomital/my-car-control](https://github.com/naomital/my-car-control/tree/master)):
-video `rtsp://172.16.11.1/live/ch00_1`, commands UDP `172.16.11.1:23458` (16-byte packet,
-steering byte 9, throttle byte 10, XOR checksum byte 14; `0x80` = center / stop).
-
-- Camera frames are read in a background thread; only the newest is used (no lag build-up).
-- Commands are sent every 50 ms by a **separate watchdog process** (`src/car_link.py`), so the car is
-  stopped even if the driving program freezes or crashes:
-
-| What happens | Reaction |
+| What | Command |
 |---|---|
-| Ctrl+C, or SPACE/Q with `--show`, or time is up | stop is sent 10 times |
-| no new frame or command for 0.3 s, or a UDP error | stop; drive on when it is fine again |
-| the same for 1 s | stop **for good**, the run ends, a person must restart it |
-| driving program crashed / closed | stop is sent 10 times |
-| **WiFi is down** | no stop can reach the car! We must test if the car stops by itself |
+| **Race on a new track** (general controller) | `./go.sh general 30` |
+| Race on our home mat (frozen controller) | `./go.sh race` |
+| Only look, the car stands still | `./go.sh look 30` |
+| From the phone ([setup](docs/PHONE_APP.md)) | `FAST_VIDEO=1 ./go.sh phone` |
+| Write down what you saw | `./go.sh review --laps 3 --off 0 --note "white board"` |
 
-- Every run is recorded in `output/race_<time>/`: `original.mp4`, `overlay.mp4`, `controls.csv`.
-  Frame N in both videos = row N in the CSV, also for frames the controller skipped (`processed`=0).
-  Check a run with `python src/check_recording.py output/race_<time>`.
+Click the camera window first: **SPACE** stops the car, **ENTER** marks a lap.
 
-**Test without a car** – a video plays as the camera and `fake_car.py` receives the commands:
-```bash
-python src/fake_car.py                                          # terminal 1
-python src/drive_car.py --source videos/7.mp4 --car-ip 127.0.0.1  # terminal 2
+## How it works
 ```
-
-Steering and stops were tested on the real car with the wheels in the air (24 and 25 December).
-
-## Simulator (`src/simulator.py`)
-A small simulator in Python and OpenCV, nothing extra to install. Why our own: [docs/SIMULATION_REVIEW.md](docs/SIMULATION_REVIEW.md).
-- **Closed loop:** wheel and speed move the car, and the next picture shows it. **The controller is the same code** as on the real car.
-- **Measured on our car:** camera 3 cm high, turning circles 40 cm left and 24 cm right, 50 cm/s at full speed, 0.56 s delay,
-  dash distance and road width. Still estimated: car width, wheelbase, motor, line width.
-- **Referee:** counts laps and checks that no wheel leaves the road.
-- `--bad-frames 0.08` ruins 8% of the pictures, as the lecturer suggested.
-
-Outputs: `sim_raw.mp4` (camera), `sim_overlay.mp4` (yellow line and map), `sim_controls.csv`.
-
-**60-second races with the frozen race settings, speed cap 50%** (27 December 2026, seed 1):
-
-| Track (lap length) | Forward | Backward |
-|---|---|---|
-| tape_oval (3.4 m) | 1 lap, 47.0 s | 1 lap, 41.4 s |
-| test_loop (5.9 m) | 1 lap, 56.6 s | 1 lap, 55.7 s |
-| oval (7.2 m) | no full lap (6.9 m) | no full lap (6.8 m) |
-| s_loop (7.7 m) | no full lap (5.8 m) | no full lap (5.2 m) |
-
-No wheel left the road in any of these races. With 8% ruined pictures on test_loop: 1 lap in 58.4 s, also on the road.
-The two longest tracks are more than twice as long as our mat, so one minute is not enough there.
-
-## Training and benchmark
-**In the simulator.** `python src/benchmark.py` drives 10 races of 25 s, also with a car that is worse than ours (more delay,
-weak steering, bad start). *Safe* = no wheel off and at most 85% of the free room beside the car used.
-`python src/train.py` tries random settings on 4 of the races and accepts them only if they also win on 6 others it never used.
-
-| Frozen race settings | Safe | A wheel left the road |
-|---|---|---|
-| speed cap 40% | 5/10 | 2/10 |
-| speed cap 50% (the race) | 6/10 | 0/10 |
-
-Training on 27 December 2026: 30 random settings against ours. 1 of the 30 passed the first race, and it was worse on the test
-races (4 of 12 safe, ours 7 of 12). **Nothing better was found, so we kept our settings.**
-Earlier settings had 10/10 in an easier simulator with guessed car numbers. They failed on the real car, because the real car
-turns less and reacts later. The simulator found problems early; the last tuning was done on real recordings.
-
-**On real videos.** `python src/evaluate_lane.py --videos videos [--split validation]` scores the line (table above), and
-`python src/review_run.py` scores every real run. Our loop on the real car: drive, record, find the bad moment in
-`overlay.mp4` and the CSV, change **one** thing, replay it on the old recordings, drive again.
-
-## Results on the real car
-Practice mat 70 x 100 cm, one lap about 3.1 m, standing start, 27 December 2026. All eleven long runs, good and bad:
-
-| Run | First lap | Lane, judged from the phone video |
-|---|---|---|
-| 112651 | about 65-66 s | over the inner line at both U-turns |
-| 115027 | about 47 s | over the inner line at both U-turns and in the last corner |
-| 120807 | about 66 s | slightly over the inner line at both U-turns |
-| 122514 | about 61-62 s | over the inner line at both U-turns |
-| 124121 | about 59 s | over the inner line at the second U-turn |
-| 130002 | no full lap | battery low |
-| 132658 | about 52 s | over the inner line at both U-turns |
-| 135404 | no full lap | stopped by itself: window light was taken for "not on the mat" (repaired) |
-| **141159** | **about 47 s** | **no clear crossing; a rear wheel may touch the inner line at the second U-turn** |
-| **142716** | **about 40 s** | **no crossing seen; closest about 2-4 mm from the inner line (estimate)** |
-| 162502 | no full lap: about 90% in 60 s | started from the phone; speed at most 25%, probably a weak battery; not filmed from outside |
-
-Lap times are read from the car's camera and the CSV (about +-1 s), not from a stopwatch. Only the last three runs used the
-frozen settings: **2 good laps of 3; our goal is 4 of 5.** (The third had a lower speed limit.) Files and checks: [results/README.md](results/README.md).
-
-## Repository layout
+car camera -> find the dashed line -> controller -> wheel % and speed % -> watchdog -> car
+     ^                                                                            |
+     +-------------------------- the next picture ---------------------------------+
 ```
-src/lane.py           detection + controller + overlay drawing
-src/evaluate_lane.py  is it the right line? compares with hand-made labels
-src/process_video.py  run on a video file -> overlay mp4 + controls csv
-src/simulator.py      FPV car simulator driven by the same controller
-src/drive_car.py      drive the real car: camera -> controller -> car_link, + record the race
-src/car_link.py       watchdog process: UDP packets to the car, safety stops
-src/recorder.py       original.mp4 + overlay.mp4 + controls.csv that match frame by frame
-src/check_recording.py  checks a recorded run
-src/config.py         reads / changes config.json, lists what is still a guess
-src/hw_check.py       guided checks and measurements on the real car
-src/calibrate.py      tape-measure results -> simulator settings
-src/benchmark.py      10 simulated races, one score
-src/train.py          searches better controller settings
-src/review_run.py     after a real run: recording valid? numbers, hints, list of runs
-src/web_app.py        the phone app (server), web_page.html is its page
-src/fake_car.py       pretend to be the car (prints the commands) for testing
-src/test_wheels.py    turn the wheels by hand with the keyboard, car lifted (Linux/WSL)
-go.sh, go.bat         short commands for the track (Ubuntu/WSL, Windows)
-config.json           all settings to tune on the car / track
-tests/                automatic tests
-docs/SRS.md           Software Requirements Specification
-docs/WINDOWS_HARDWARE_TEST.md  part A: install, check and measure the car
-docs/TRACK_DAY.md     part B: exact commands for the track
-docs/DEMO_CHECKLIST.md  one page for the live demonstration
-docs/LECTURE_NOTES.md   what the lecturer said, compared with this project
-docs/HANDOFF.md       status, what is missing, next steps
-docs/HANDOFF_24DEC.md older handoff: installation, all commands, detailed measurements
-docs/PHONE_APP.md     how to use the phone app
-docs/SIMULATION_REVIEW.md  which simulators exist, why we built our own
-docs/TESTING_STRATEGY.md   what is tested, how, and what is still open
-videos/               input videos (not committed – large)
-output/               generated results (not committed)
-results/              CSV, settings and verdict of our real races; docs/demo_video.mp4 shows the best one
-tools/                small programs we used to compare controller versions
-```
+- **Line detection:** find dark marks on the mat, place them on the flat floor, and choose the row of dashes that starts near the car.
+  No good row means "not seen"; the program does not guess. No deep learning.
+- **Control:** steer toward a point on the line ahead (wheel 0 = left, 50 = straight, 100 = right), and slow down when the line bends.
+- **Two controllers:** a *frozen* one tuned to our home mat, and a *general* one for unknown tracks that uses the car's measured
+  turning circles and delay. Both use the same detection.
+- **Safety:** a separate process stops the car when pictures or commands stop coming.
 
+Details, diagram, measurements and safety rules: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+
+## Simulator, training and benchmark
+**Simulator.** Our own closed-loop simulator (Python, OpenCV) draws the camera picture, moves the car by the commands, counts laps and checks that no wheel leaves
+the road. It runs the same detection and control code as the real car. Why not an existing one: [docs/SIMULATION_REVIEW.md](docs/SIMULATION_REVIEW.md).
+
+Simulated 60 s races (**simulation, not the real car**), seed 1, forward / backward:
+
+| Track (lap length) | Frozen, limit 50% | General, limit 30% |
+|---|---|---|
+| tape_oval (3.4 m) | 1 lap: 47.0 / 41.4 s | 1 lap: 31.0 / 31.6 s |
+| test_loop (5.9 m) | 1 lap: 56.6 / 55.7 s | 1 lap: 53.0 / 53.4 s |
+| oval (7.2 m) | no full lap | no full lap |
+| s_loop (7.7 m) | no full lap | no full lap |
+
+No wheel left the road in any of these 16 races. The frozen controller was simulated with a delay of 0.56 s, the general one with
+the delay measured later with the fast video option (0.28 s), so the columns do not compare the two controllers alone.
+
+**Benchmark.** `src/benchmark.py` drives 10 races of 25 s, also with a car that is worse than ours. *Safe* means no wheel off the road and at most
+85% of the free room used.
+
+| Settings | Safe | A wheel left the road |
+|---|---|---|
+| Frozen, limit 40% / 50% | 5 of 10 / 6 of 10 | 2 of 10 / 0 of 10 |
+| General, limit 30% / 40% | 10 of 10 / 10 of 10 | 0 of 10 / 0 of 10 |
+
+The bends in these simulated tracks are wider than the U-turns of our home mat, so this does not show how the car handles very tight U-turns.
+The two longest tracks are too long for one lap in a minute at these speeds.
+
+**Training.** `src/train.py` tries random settings on 4 races and accepts them only if they also win on 6 other races. The last training (30 tries) found nothing better
+than the frozen settings, so we kept them.
+
+**Real videos.** We marked the middle line by hand in 84 pictures of the course videos. On pictures not used for tuning, the detection was right in
+**34 of 36 (94%)** on the white board and **9 of 12 (75%)** on the dark mat (`src/evaluate_lane.py`; the course videos go into `videos/`). In the five one-minute university runs the line was
+seen in 94 to 98% of the pictures.
+
+## Known limits
+- **Lane not proven at the university.** The best runs were not filmed from outside.
+- **Speed limit 30.** At limit 40 the general controller drove 2 laps and then left the mat.
+- **Very tight U-turns** (radius under about 12 cm) are hard: the car itself cannot turn tighter to the right, and to the left it needs even more room.
+- **Dark mat:** the detection is not reliable enough for a race.
+- **White boards** have no automatic "off the board" stop. A person must stand next to the car.
+- **Phone:** start and STOP work on the real car, but a full lap started from the phone was not reached.
 
 ## Assignment tasks
-| # | Official task | Status |
-|---|------|--------|
-| 1 | Repository, problem, scope | done, this page |
-| 2 | SRS | done, [docs/SRS.md](docs/SRS.md) |
-| 3 | Short review of simulators | done, [docs/SIMULATION_REVIEW.md](docs/SIMULATION_REVIEW.md) |
-| 4 | Simulator close to the real car | done, `src/simulator.py`, with measured car numbers |
-| 5 | Control loop in the simulator | done |
-| 6 | Overlay with lane center, wheel and speed on real video | done, white and pink boards; dark mat not reliable |
-| 7 | Training and benchmark, simulator and real videos | done, results above |
-| 8 | Testing strategy | done, [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) |
-| 9 | Recorded races: original, overlay, CSV | done, 11 long runs; more with the frozen settings are planned |
-| 10 | Recorded demo in class | **open**: 28 December 2026; backup video ready |
-| 11 | Conclusion | below; will be completed after the demo |
-| – | One lap under 60 s in the lane | reached on our practice mat (about 40 s); **open on a race board** |
-| – | Smartphone web app | works on a real phone over USB (live camera and simulator); with the wheels in the air the car stopped after STOP, after the USB cable was pulled out, and after the car's WiFi was lost; a 60 s race from the phone ran and stopped by itself, but was too slow for a full lap: **a full lap from the phone is pending** |
+| # | Task | Status | Where |
+|---|---|---|---|
+| 1 | Repository, problem, scope | done | this page |
+| 2 | SRS | done | [docs/SRS.md](docs/SRS.md) |
+| 3 | Review of simulators | done | [docs/SIMULATION_REVIEW.md](docs/SIMULATION_REVIEW.md) |
+| 4 | Simulator close to the real car | done | [src/simulator.py](src/simulator.py) |
+| 5 | Control loop in the simulator | done | [src/simulator.py](src/simulator.py), same controllers as on the car |
+| 6 | Overlay: lane center, wheel, speed | done | [video 1](demo/01_FPV_Demonstration.mp4), [src/process_video.py](src/process_video.py) |
+| 7 | Training and benchmark, simulation and real video | done | [src/train.py](src/train.py), [src/benchmark.py](src/benchmark.py), [src/evaluate_lane.py](src/evaluate_lane.py) |
+| 8 | Testing strategy | done | [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) |
+| 9 | Recorded races: original, overlay, CSV | done | [results](results/README.md) and the release |
+| 10 | Recorded demonstration in class | partly: the university runs are recorded from the car and the screen, not from outside | [video 1](demo/01_FPV_Demonstration.mp4) |
+| 11 | Conclusion with results | done | below |
+| - | Simple phone web app | done | [docs/PHONE_APP.md](docs/PHONE_APP.md) |
+| - | One lap under 60 s in the lane | done on our home mat (about 40 s, no crossing seen); at the university the time is reached, the lane is not verified from outside | [results](results/README.md) |
 
 ## Conclusion
-- **It works on our mat:** a simple method without deep learning drove two laps in a row under 60 s, without a clear line crossing.
-- **Delay is the hardest part.** The car reacts about half a second late. Slowing down before a bend and turning at the right
-  moment helped more than a better steering formula.
-- **The car decides the path.** It turns right much tighter than left, so it must enter a U-turn from the outer side.
-- **A good simulator lap is no proof.** Our first simulator turned too well. Measuring the car made it useful.
-- **Not shown yet:** 4 good laps in 5 tries, a lap on a race board, a full lap started from the phone. **Not good enough:** the dark mat.
+A simple method without deep learning is enough: find the dashes, look a little ahead, slow down before a bend. With it the car drove up to three laps
+in a minute on university boards it had not seen before.
 
+- **Delay was the hardest part.** The car reacts 0.25 to 0.55 s late. Calculating where it will be when the command arrives helped more than a different steering formula.
+- **Tuning to one track does not carry over.** The frozen controller did a lap without a visible crossing at home, but no clean lap on any university board. The general controller, built from measured
+  car data, did not need any change between the boards.
+- **A good simulator lap is no proof.** Our first simulated car turned too well. It became useful after we measured the real car.
+- **We should have filmed every university run from above.** Without that, we can show the laps and the times, but not that every wheel stayed in the lane.
+
+## Repository
+```
+demo/       the two demonstration videos
+src/        lane.py (detection, frozen controller), path_controller.py (general controller), drive_car.py (real car),
+            car_link.py (watchdog), simulator.py, benchmark.py, train.py, evaluate_lane.py, web_app.py (phone), recorder.py, ...
+tests/      automatic tests
+docs/       SRS, architecture, testing strategy, simulator review, phone app, hardware guide; archive/ = old working notes
+results/    CSV, settings and verdict of every long real run
+tools/      small programs to compare controller versions
+config.json, config_general.json    all settings, each with its source (measured, estimated, starter code, chosen)
+go.sh, go.bat                       short commands for Ubuntu/WSL and Windows
+```
+
+## Credits
+**Doha Gabali:** started the project; first lane detection, simulator and real-car driver; measured the car (camera, turning circles, delay, speed);
+most of the steering development on the pink track (prediction, bends, U-turns, off-mat stop), up to the first full lap on the real car; lecture notes.
+**Malak:** settings file, watchdog, synchronized recording; detection by floor geometry and its hand-made labels; hardware checks, benchmark and training;
+phone web app; last U-turn repair, general controller; the races of 27 December, results and documents.
+Car protocol: course starter code [naomital/my-car-control](https://github.com/naomital/my-car-control/tree/master).
 We used an AI assistant (Claude) for code and documents; its commits are marked. The car tests and measurements are our own.

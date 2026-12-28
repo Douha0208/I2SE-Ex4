@@ -34,6 +34,14 @@ if "%1"=="race" (
   echo Now write down what you SAW:  .\go review --laps N --off N --note "..."
   exit /b
 )
+if "%1"=="general" (
+  setlocal
+  set FAST_VIDEO=1
+  set I2SE_CONFIG=config_general.json
+  echo GENERAL controller: 60 seconds, highest speed %2 percent. Click the camera window: ENTER = start line crossed, SPACE = stop.
+  %PY% src\drive_car.py --show --seconds 60 --max-speed %2 %3 %4 %5 %6 %7 %8 %9
+  exit /b
+)
 if "%1"=="phone" (
   %PY% src\web_app.py %2 %3 %4 %5 %6 %7 %8 %9
   exit /b
@@ -50,7 +58,7 @@ for %%c in (camera steering stops throttle delay pulse) do if "%1"=="%%c" (
   %PY% src\hw_check.py %*
   exit /b
 )
-echo Use: .\go race, check, steering, stops, throttle, straight, delay, pulse, look SECONDS, drive SECONDS SPEED, phone,
+echo Use: .\go general SPEED, race, check, steering, stops, throttle, straight, delay, pulse, look SECONDS, drive SECONDS SPEED, phone,
 echo      review, set NAME VALUE, ready, config, test
 exit /b 1
 :noguard
