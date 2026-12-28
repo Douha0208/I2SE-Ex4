@@ -17,7 +17,7 @@ from pathlib import Path
 
 import cv2
 
-from lane import Controller, LaneDetector, draw_overlay, line_mask
+from lane import CFG, Controller, LaneDetector, draw_overlay, line_mask
 
 
 def main() -> None:
@@ -25,7 +25,8 @@ def main() -> None:
     ap.add_argument("video")
     ap.add_argument("--out-dir", default="output")
     ap.add_argument("--show", action="store_true")
-    ap.add_argument("--debug", action="store_true", help="also write the mask video")
+    ap.add_argument("--debug", action="store_true", help="also write the line mask + horizon row video")
+    ap.add_argument("--style", choices=("white", "dark"), help="track style (default: config.json)")
     args = ap.parse_args()
 
     cap = cv2.VideoCapture(args.video)
@@ -41,9 +42,9 @@ def main() -> None:
     writer = cv2.VideoWriter(str(out_dir / f"{name}_overlay.mp4"), fourcc, fps, (w, h))
     mask_writer = cv2.VideoWriter(str(out_dir / f"{name}_mask.mp4"), fourcc, fps, (w, h)) if args.debug else None
 
-    detector, ctrl = LaneDetector(), Controller()
+    detector, ctrl = LaneDetector(args.style), Controller()
     csv_path = out_dir / f"{name}_controls.csv"
-    lost = 0
+    lost = unseen = 0
     with open(csv_path, "w", newline="") as f:
         out = csv.writer(f)
         out.writerow(["time", "frame", "wheel", "speed"])
@@ -54,12 +55,16 @@ def main() -> None:
                 break
             lane = detector.detect(frame)
             lost += not lane.ok
+            unseen += lane.age > 0
             wheel, speed = ctrl.update(lane, w, h)
             out.writerow([f"{frame_idx / fps:.3f}", frame_idx, wheel, speed])
             vis = draw_overlay(frame, lane, wheel, speed, ctrl.target)
             writer.write(vis)
             if mask_writer:
-                mask_writer.write(cv2.cvtColor(line_mask(frame), cv2.COLOR_GRAY2BGR))
+                mask = cv2.cvtColor(line_mask(frame, detector.style)[0], cv2.COLOR_GRAY2BGR)
+                y = round(CFG["horizon"] * h)        # on a straight road the edge lines point to this row
+                cv2.line(mask, (0, y), (w, y), (0, 0, 255), 1)
+                mask_writer.write(mask)
             if args.show:
                 cv2.imshow("overlay", vis)
                 if cv2.waitKey(1) & 0xFF in (ord("q"), 27):
@@ -72,7 +77,9 @@ def main() -> None:
         mask_writer.release()
     if args.show:
         cv2.destroyAllWindows()
-    print(f"{frame_idx} frames @ {fps:.1f} fps, lane lost in {lost} frames")
+    print(f"{frame_idx} frames @ {fps:.1f} fps: no line drawn from this frame in {unseen}, "
+          f"lost for longer than {CFG['lost_frames']} frames in {lost}.\n"
+          "(A drawn line is not always the RIGHT line - look at the overlay video.)")
     print(f"-> {out_dir / f'{name}_overlay.mp4'}\n-> {csv_path}")
 
 

@@ -1,0 +1,12 @@
+{
+  "seconds": 59.9,
+  "line_seen_percent": 94.0,
+  "longest_unseen_frames": 90,
+  "mean_speed": 14,
+  "full_steering_percent": 34.7,
+  "wheel_zigzag": 1.9,
+  "laps": 0.0,
+  "off": 0,
+  "note": "started from the phone, stopped by itself after 60 s; about 90% of the lap, start not reached; lane only seen from the car's camera, wheels NOT judged; the 5 lap markers in the app were not laps",
+  "recording": "valid"
+}

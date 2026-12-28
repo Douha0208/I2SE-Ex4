@@ -1,0 +1,14 @@
+{
+  "seconds": 44.1,
+  "line_seen_percent": 90.1,
+  "longest_unseen_frames": 60,
+  "mean_speed": 16,
+  "full_steering_percent": 39.1,
+  "wheel_zigzag": 2.3,
+  "laps": 0,
+  "lap_times_s": [],
+  "off": null,
+  "controller": "frozen",
+  "note": "pink table mat; drove off the mat at about 36 s and was put back by hand; laps read from the car camera; wheels not judged: no outside video",
+  "recording": "valid"
+}

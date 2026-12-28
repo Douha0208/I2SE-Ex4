@@ -3,7 +3,7 @@
 Type the keys right in the terminal (no window, no Enter needed):
 
     A / D   steer a bit more LEFT / RIGHT (each press = 0x10)
-    C       steering back to straight (0x80)
+    C       steering back to straight (steering_center in config.json)
     W       motor a bit faster forward (each press = +2)
     S       motor STOP
     SPACE   stop everything (straight + motor stop)
@@ -26,7 +26,9 @@ import traceback
 import tty
 from pathlib import Path
 
-from drive_car import CAR_IP, CENTER, CONTROL_PORT, THROTTLE_STOP, CarLink
+from car_link import CAR, THROTTLE_STOP, CarLink
+
+CAR_IP, CONTROL_PORT, CENTER = CAR["ip"], CAR["port"], CAR["steering_center"]
 
 STEER_STEP, THROTTLE_STEP, THROTTLE_MAX = 0x10, 2, 0xA0
 # same physical keys on a Hebrew keyboard layout
@@ -78,6 +80,10 @@ def main() -> None:
     try:
         tty.setcbreak(sys.stdin.fileno())
         while True:
+            link.set(steering, throttle, frame_age=0.0)      # keep the watchdog fed: old commands stop the car
+            if link.tripped():
+                say(link.tripped())
+                break
             ch = read_key(0.1)
             if ch is None:
                 continue
@@ -99,10 +105,9 @@ def main() -> None:
             else:
                 say(f"key {ch!r} does nothing - use A D C W S SPACE Q (English keyboard!)")
                 continue
-            link.set(steering, throttle)
+            link.set(steering, throttle, frame_age=0.0)
             side = "STRAIGHT" if steering == CENTER else ("LEFT" if steering < CENTER else "RIGHT")
-            say(f"key {ch.upper()!r}: steering=0x{steering:02X} ({side})  throttle=0x{throttle:02X}"
-                f"  packets sent {link.sent}")
+            say(f"key {ch.upper()!r}: steering=0x{steering:02X} ({side})  throttle=0x{throttle:02X}")
     except KeyboardInterrupt:
         say("Ctrl+C")
     except Exception:

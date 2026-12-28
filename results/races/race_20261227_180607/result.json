@@ -1,0 +1,14 @@
+{
+  "seconds": 36.7,
+  "line_seen_percent": 94.7,
+  "longest_unseen_frames": 15,
+  "mean_speed": 28,
+  "full_steering_percent": 35.3,
+  "wheel_zigzag": 3.0,
+  "laps": 2,
+  "lap_times_s": [],
+  "off": null,
+  "controller": "general",
+  "note": "pink floor mat, speed limit 40; 2 laps, then drove off the mat in the third; laps read from the car camera; wheels not judged: no outside video",
+  "recording": "valid"
+}
