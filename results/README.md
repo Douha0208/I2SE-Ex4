@@ -11,9 +11,9 @@ One-minute runs with the **general controller**, `./go.sh general 30`, settings 
 |---|---|---|---|
 | [175128](races/race_20261227_175128) | pink floor mat | 3 | 18.3, 18.6, 19.0 s |
 | [180858](races/race_20261227_180858) | pink floor mat | 3 | 17.7, 17.9, 18.1 s |
-| [181835](races/race_20261227_181835) | white table board | 3 | 15.9, **15.6**, 16.5 s |
+| [181835](races/race_20261227_181835) | white table board | 3 | 15.9, **15.6**, 16.5 s ([video 1](../demo/01_FPV_Demonstration.mp4)) |
 | [182508](races/race_20261227_182508) | pink table mat, longer track | 2 | 26.0, 31.5 s |
-| [184418](races/race_20261227_184418) | pink floor mat | 3 | 17.4, 17.5, 17.5 s ([video 1](../demo/01_FPV_Demonstration.mp4)) |
+| [184418](races/race_20261227_184418) | pink floor mat | 3 | 17.4, 17.5, 17.5 s |
 
 **14 full laps in five runs, each lap under 60 s.** We looked at one picture every 0.6 s of all five runs: the car stays on the board,
 follows the dashed line, and no hand touches it.
@@ -76,6 +76,9 @@ up to the inner line and may touch it.
 [race-evidence](https://github.com/Douha0208/I2SE-Ex4/releases/tag/race-evidence): `original` and `overlay` of every run. In these copies the room
 above the track is blurred because it shows people. Every picture is kept, so **picture N still belongs to CSV row N**. The unchanged files are kept by the team
 and can be shown to the course staff.
+
+Older runs of 26 December 2026, from before the controller was ready (also incomplete laps), are in the release
+[track-recordings-26dec](https://github.com/Douha0208/I2SE-Ex4/releases/tag/track-recordings-26dec), blurred in the same way and without sound.
 
 ## The race started from the phone (162502)
 - **Worked:** started from the phone, drove alone, and stopped by itself after 60 s.

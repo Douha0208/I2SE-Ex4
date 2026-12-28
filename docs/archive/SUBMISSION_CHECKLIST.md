@@ -76,4 +76,4 @@ Not planned: reverse (the assignment says it is not needed), reinforcement learn
 - [x] No race video is in Git. `original.mp4`, `overlay.mp4` and `phone.mp4` stay on our computer.
 - [ ] Before giving away any race video: look at it, or agree with the people who are in it.
 - [ ] `docs/images/start_camera_view.jpg` (already on GitHub) shows a bedroom and a person's leg. Decide in the team before others get access.
-- [ ] The release `track-recordings-26dec` (already on GitHub) has recordings that were not checked for people. Decide in the team.
+- [x] The release `track-recordings-26dec` was checked for people on 28 December. Its videos are now blurred copies without sound.

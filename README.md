@@ -15,8 +15,8 @@ steering and speed back. Nobody steers.
 | 1. What the car sees (computer screen) | 2. The car on the track (from above) |
 |---|---|
 | [![Video 1](docs/images/video_01.jpg)](demo/01_FPV_Demonstration.mp4) | [![Video 2](docs/images/video_02.jpg)](demo/02_Autonomous_Race.mp4) |
-| **[01_FPV_Demonstration.mp4](demo/01_FPV_Demonstration.mp4)** (47 s) | **[02_Autonomous_Race.mp4](demo/02_Autonomous_Race.mp4)** (44 s) |
-| University, 27 December 2026, run 184418, general controller. Screen recording from second 12.8 to the end of a 60 s race: end of lap 1, laps 2 and 3, start of lap 4. | Our home mat, 27 December 2026, run 142716, frozen controller. One full lap in about 40 s. |
+| **[01_FPV_Demonstration.mp4](demo/01_FPV_Demonstration.mp4)** (48 s) | **[02_Autonomous_Race.mp4](demo/02_Autonomous_Race.mp4)** (44 s) |
+| University, 27 December 2026, run 181835, general controller, white table board. The 60 s race had 3 full laps: 15.9, 15.6 and 16.5 s. The screen recording begins at second 11.9: it shows the end of lap 1, laps 2 and 3 complete, and most of lap 4. | Our home mat, 27 December 2026, run 142716, frozen controller. One full lap in about 40 s. |
 
 If GitHub does not play a video, press **Download raw file** on its page. The two videos show **different runs**. Both are at real speed, without
 sound, and the surroundings are blurred for privacy. The bar at the bottom of each video was added afterwards; its times come from the run's CSV file.
