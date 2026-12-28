@@ -1,10 +1,12 @@
+> **Historical note, not current documentation.** Written during the project and kept as a record. For the submitted system read the [README](../../README.md).
+
 # Part B: at the track
 
 Only after [part A](../WINDOWS_HARDWARE_TEST.md). One person at the laptop (window clicked, finger on **SPACE**),
 one person next to the car. **Nobody else touches the car or the laptop during a run.**
 Bring: chargers, tape measure, A4 paper, tape, this page printed, a USB stick.
 
-## 0. At home, after our OK: first self-driving on paper (recommended)
+## 0. At home: first self-driving on paper (recommended)
 Tape white paper to a strip of about 40 x 150 cm and draw or tape a dashed black middle line.
 `h` = your camera height. Example for h = 5 cm:
 
@@ -23,8 +25,6 @@ Then let it drive for 3 seconds. At the end of the paper it must stop by itself:
 ```powershell
 .venv\Scripts\python src\drive_car.py --show --seconds 3
 ```
-
-We send you `--max-speed` for your car; add it to every `drive_car.py` command if it is not 40.
 
 ## At the track
 Start every PowerShell with `cd C:\I2SE-Ex4`. **Every run is recorded by itself** in `output\race_<time>`
@@ -109,5 +109,5 @@ List of all runs:
 ```powershell
 .venv\Scripts\python src\review_run.py --list
 ```
-Copy `output` and `config.json` to the USB stick, and send them to us. New videos from this track are also
+Copy `output` and `config.json` to the USB stick. New videos from this track are also
 needed to check the detection on frames it has never seen.

@@ -1,9 +1,6 @@
-> **Old page.** The current status is in [HANDOFF.md](HANDOFF.md). This one is kept for the installation, all commands, the phone app and the detailed measurements.
+> **Historical note, not current documentation.** Written during the project and kept as a record. For the submitted system read the [README](../../README.md).
 
-# Handoff to Doha: pink track, 24 December 2026
-
-**At the track now? Do sections 1 to 4 in order.** The rest is background.
-Rule for everything: **write down only what you really see or measure.** Missing is fine, invented is not.
+# Working notes: pink track, 24 to 26 December 2026
 
 | | |
 |---|---|
@@ -37,7 +34,7 @@ Can a window open, and does SPACE arrive? Click the window, press SPACE. Must sa
 ## 2. Check the connection on your laptop (wheels in the AIR)
 All earlier car tests ran on native Windows. **None of this has been tried with the car from WSL yet.**
 Car on a box, all four wheels free, one person at the car's switch. Connect **Windows** to the `FPV-...` WiFi (WSL uses it too).
-Close VLC and every phone app that uses the car. The chat/AI has no internet meanwhile, unless a phone is connected by USB tethering.
+Close VLC and every phone app that uses the car.
 
 | # | Command | What it checks | Must be |
 |---|---|---|---|
@@ -213,10 +210,9 @@ The course-video scores in the README (97% white, 67% dark) belong to the settin
 **Original recording**
 | | |
 |---|---|
-| Google Drive link | **PENDING - not uploaded yet**, Malak uploads it by hand and puts the link here |
 | `original.mp4` | 29,493,206 bytes, MD5 `92e0669ff377489dc29bcf0e18af42b5` |
 
-## 6b. What Doha measured on 24-25 December (her laptop, Ubuntu 24.04 / WSL, real car)
+## 6b. What Doha measured on 24-25 December (own laptop, Ubuntu 24.04 / WSL, real car)
 **Safety:** all 5 stop tests passed on WSL (normal stop, frozen program, crashed program, SPACE, WiFi lost). On WSL, keys are typed in the **Ubuntu window**, not in the small picture window (`hw_check.py` reads both now, Hebrew keyboard too).
 
 | Setting | Before | Now | How |
@@ -343,8 +339,3 @@ Wheels in the air; starts without a question:
 ```powershell
 $j = Start-Job { Start-Sleep 6; netsh wlan disconnect }; '' | .\go pulse --speed 40 --seconds 10
 ```
-
-## 8. Send back to Malak
-1. The pushed `config.json` (3.7) and its commit code.
-2. The Google Drive link of `track-evidence.tgz`.
-3. Photos, side videos, lap times, and what went wrong.

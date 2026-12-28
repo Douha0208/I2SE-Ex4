@@ -6,12 +6,12 @@ the slowest and most dangerous test. **A result only counts for the level where 
 | Level | Question | How | Status |
 |---|---|---|---|
 | 1. Parts | Does each part do its job, also when something goes wrong? | `python -m unittest discover -s tests` | 111 tests, all passed on Linux on 28 December 2026 |
-| 2. Real videos | Is it the **right** line? | `evaluate_lane.py`: 84 hand-labelled frames + 24 without a track | done, see README |
-| 3. Simulator | Does it stay on the road, for many settings and a worse car? | `benchmark.py`, `train.py` | done with measured car numbers, see README |
+| 2. Real videos | Is it the **right** line? | `evaluate_lane.py`: 84 hand-labelled frames + 24 without a track. Videos, commands and expected numbers: [videos/README.md](../videos/README.md) | done, repeated on 28 December 2026 with freshly downloaded videos |
+| 3. Simulator | Does it stay on the road ([approximate check](SIMULATION_REVIEW.md#how-the-simulator-checks-the-lane)), for many settings and a worse car? | `benchmark.py`, `train.py` | done with measured car numbers, see README |
 | 4. Computer without a car | Does the whole program work, live camera and phone included? | pretend car in the tests, `fake_car.py` | done, Linux and Windows |
 | 5. Car, wheels in the air | Does it steer the right way and **stop**? | [checklist](WINDOWS_HARDWARE_TEST.md), parts C-D | passed on 24 December 2026 (Windows laptop) |
 | 6. Car on the floor | Speed, turning circle, delay | checklist, part E | done on 25 December 2026, see [ARCHITECTURE.md](ARCHITECTURE.md#6-what-we-measured-on-our-car) |
-| 7. Track | One lap in 60 s, no wheel outside | `./go.sh race`, `./go.sh general 30` | home mat: 2 laps under 60 s, checked from outside. University boards: 14 laps in five one-minute runs, seen only from the car. See [results](../results/README.md) |
+| 7. Track | One lap in 60 s, no wheel outside | `./go.sh race`, `./go.sh general 30` | home mat: 2 laps under 60 s filmed from outside, one with no crossing seen, one unclear. University boards: 14 laps in five one-minute runs, seen only from the car. See [results](../results/README.md) |
 | 8. Phone and real car | STOP, lost phone, lost WiFi | wheels in the air first, [PHONE_APP.md](PHONE_APP.md) | 27 December, wheels in the air: STOP, USB cable out and car WiFi lost all stopped the wheels (seen by the team, one recorded run each, times not measured). 60 s race from the phone: started and stopped correctly, about 90% of a lap. A full lap from the phone was not reached |
 
 We go to the next level only when the one before is OK.
@@ -52,6 +52,7 @@ Open `overlay.mp4` and `controls.csv` at that moment.
 |---|---|---|
 | Right line on the white board, frames not used for tuning | at least 95% | 94% (34 of 36): **one frame short** |
 | Right line on the dark mat, frames not used for tuning | at least 95% | 75% (9 of 12): **not reached** |
+| No line reported when there is no track, frames not used for tuning | no goal set | 83% (20 of 24) |
 | Simulator, 60 s races | never off the road; a lap when the track is short enough | 8 of 8 never off the road; full laps on both tracks up to 5.9 m |
 | Benchmark | no race worse than before a change | frozen: 6 of 10 safe at 50%, 5 of 10 at 40%; general: 10 of 10 at 30% and 40% |
 | Emergency stop, sent after pressing STOP | under 0.5 s | under 0.4 s with the pretend car; real car **not measured** |

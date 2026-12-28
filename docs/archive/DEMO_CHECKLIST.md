@@ -1,6 +1,8 @@
+> **Historical note, not current documentation.** Written during the project and kept as a record. For the submitted system read the [README](../../README.md).
+
 # Live demo checklist, Monday 28 December 2026
 
-Building 58, floor 3. **Check the exact hour on Moodle.** Without coming there is no grade.
+Building 58, floor 3. **Check the exact hour on Moodle.**
 
 ## Tonight
 - [ ] Car, laptop and phone **fully** charged; our slow race was about 30 minutes after an empty battery. Do not test with a weak battery: the car gets slow or stops.

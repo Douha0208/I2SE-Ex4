@@ -1,3 +1,5 @@
+> **Historical note, not current documentation.** Written during the project and kept as a record. For the submitted system read the [README](../../README.md).
+
 # Final submission checklist
 
 Based on the official assignment document. State: 27 December 2026.
@@ -75,5 +77,5 @@ Not planned: reverse (the assignment says it is not needed), reinforcement learn
 - [x] Demo video: room blurred, no sound, 20 pictures looked at, no person recognizable.
 - [x] No race video is in Git. `original.mp4`, `overlay.mp4` and `phone.mp4` stay on our computer.
 - [ ] Before giving away any race video: look at it, or agree with the people who are in it.
-- [ ] `docs/images/start_camera_view.jpg` (already on GitHub) shows a bedroom and a person's leg. Decide in the team before others get access.
+- [x] `docs/images/start_camera_view.jpg`: the room is blurred since 28 December.
 - [x] The release `track-recordings-26dec` was checked for people on 28 December. Its videos are now blurred copies without sound.

@@ -36,12 +36,23 @@ What we pay for it: no ready-made proof that it is realistic. So we check it lik
 |---|---|---|---|
 | Speed, turning circle | the measured numbers: 50 cm/s at 100%, circles 40 cm left, 24 cm right | the same, but it changes with the battery | done on 25 December |
 | Car width, wheelbase, motor | estimates in `config.json` (2.5 cm, 3 cm, 0.3 s) | body about 3.2 cm wide in a ruler photo | the referee is a bit too kind to the car; read "too close" as a warning |
+| Camera focal value | 0.47 of the picture width (about 94 degrees wide), an **estimate**; no lens distortion | not measured | the detection uses the same number, so the simulator **cannot show** an error in it |
 | Delay | 0.56 s, always the same | median 0.55-0.57 s; about 0.28-0.38 s with `FAST_VIDEO=1`; changes with the WiFi | the benchmark also tests +80 ms |
 | Steering | exact, with different circles left and right | toy steering, coarse | measured circles; coarseness is not modelled |
 | Track size | loops on a 3 × 2 m mat | boards of about 1 × 0.7 m were mentioned in class, ours is 1 x 0.7 m with **tighter U-turns** | `tape_oval` has a similar lap length; the tight U-turns are checked with `tools/u_turn_sim.py` |
 | Grip, bumps, battery | none | wheels slip, the battery gets weak | only real tests can show it |
-| Light and room | even light, empty room | shadows, shoes, reflections | tested on the real course videos instead (`evaluate_lane.py`) |
+| Light and room | even light, empty room | shadows, shoes, reflections | tested on the real course videos instead (`evaluate_lane.py`, [how to get them](../videos/README.md)) |
 | Pictures | light blur and noise, no missing pictures | strong blur, gaps in the stream | tested separately with blur, darkness, a frozen camera, and races with 8% ruined pictures |
+
+### How the simulator checks the lane
+The check is **approximate**. The simulated car is one point with a direction. In every picture the simulator takes the distance of this point from the
+middle line and compares it with one fixed limit: half the road minus half the car width, 5.9 - 1.25 = **4.65 cm**. Farther away counts as "off the road".
+- The four wheels are **not** calculated one by one. Car length, the angle of the car to the road and the wheels cutting a corner are ignored.
+  In a tight bend a real wheel can touch the line although the simulator says "on the road".
+- The car width is an estimate. With the 3.2 cm of the ruler photo the limit would be 4.3 cm.
+- The limit is the middle of the painted side line; its width is ignored.
+
+So "never off the road" means: the car's middle stayed inside this limit. It does not prove that every wheel stayed in the lane.
 
 **So a good lap in the simulator is no proof of a good lap on the real track.** We saw it ourselves: the first settings had 10 of 10 safe
 races with guessed car numbers and failed in the first real bends, because the simulated car turned about 4 times tighter than the real

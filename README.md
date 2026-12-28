@@ -97,8 +97,9 @@ car camera -> find the dashed line -> controller -> wheel % and speed % -> watch
 Details, diagram, measurements and safety rules: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 ## Simulator, training and benchmark
-**Simulator.** Our own closed-loop simulator (Python, OpenCV) draws the camera picture, moves the car by the commands, counts laps and checks that no wheel leaves
-the road. It runs the same detection and control code as the real car. Why not an existing one: [docs/SIMULATION_REVIEW.md](docs/SIMULATION_REVIEW.md).
+**Simulator.** Our own closed-loop simulator (Python, OpenCV) draws the camera picture, moves the car by the commands, counts laps and checks
+approximately that the car stays on the road: distance of the car's middle from the middle line, not the four wheels
+([details](docs/SIMULATION_REVIEW.md#how-the-simulator-checks-the-lane)). It runs the same detection and control code as the real car. Why not an existing one: [docs/SIMULATION_REVIEW.md](docs/SIMULATION_REVIEW.md).
 
 Simulated 60 s races (**simulation, not the real car**), seed 1, forward / backward:
 
@@ -109,13 +110,13 @@ Simulated 60 s races (**simulation, not the real car**), seed 1, forward / backw
 | oval (7.2 m) | no full lap | no full lap |
 | s_loop (7.7 m) | no full lap | no full lap |
 
-No wheel left the road in any of these 16 races. The frozen controller was simulated with a delay of 0.56 s, the general one with
+By this check the car never left the road in these 16 races. The frozen controller was simulated with a delay of 0.56 s, the general one with
 the delay measured later with the fast video option (0.28 s), so the columns do not compare the two controllers alone.
 
-**Benchmark.** `src/benchmark.py` drives 10 races of 25 s, also with a car that is worse than ours. *Safe* means no wheel off the road and at most
+**Benchmark.** `src/benchmark.py` drives 10 races of 25 s, also with a car that is worse than ours. *Safe* means never off the road by the same check and at most
 85% of the free room used.
 
-| Settings | Safe | A wheel left the road |
+| Settings | Safe | Off the road |
 |---|---|---|
 | Frozen, limit 40% / 50% | 5 of 10 / 6 of 10 | 2 of 10 / 0 of 10 |
 | General, limit 30% / 40% | 10 of 10 / 10 of 10 | 0 of 10 / 0 of 10 |
@@ -127,10 +128,14 @@ The two longest tracks are too long for one lap in a minute at these speeds.
 than the frozen settings, so we kept them.
 
 **Real videos.** We marked the middle line by hand in 84 pictures of the course videos. On pictures not used for tuning, the detection was right in
-**34 of 36 (94%)** on the white board and **9 of 12 (75%)** on the dark mat (`src/evaluate_lane.py`; the course videos go into `videos/`). In the five one-minute university runs the line was
+**34 of 36 (94%)** on the white board and **9 of 12 (75%)** on the dark mat. In pictures without any track it correctly reported nothing in
+**20 of 24 (83%)**. To repeat this: **[videos/README.md](videos/README.md)** has the links to the official course videos, the commands and the expected numbers. In the five one-minute university runs the line was
 seen in 94 to 98% of the pictures.
 
 ## Known limits
+- **Camera focal value is estimated** (0.47 of the picture width, about 94 degrees), not measured on our car. An error there makes all forward distances wrong
+  ([details](docs/ARCHITECTURE.md#6-what-we-measured-on-our-car)).
+- **The simulator checks the lane only approximately** (one point and an estimated car width).
 - **Lane not proven at the university.** The best runs were not filmed from outside.
 - **Speed limit 30.** At limit 40 the general controller drove 2 laps and then left the mat.
 - **Very tight U-turns** (radius under about 12 cm) are hard: the car itself cannot turn tighter to the right, and to the left it needs even more room.
@@ -147,7 +152,7 @@ seen in 94 to 98% of the pictures.
 | 4 | Simulator close to the real car | done | [src/simulator.py](src/simulator.py) |
 | 5 | Control loop in the simulator | done | [src/simulator.py](src/simulator.py), same controllers as on the car |
 | 6 | Overlay: lane center, wheel, speed | done | [video 1](demo/01_FPV_Demonstration.mp4), [src/process_video.py](src/process_video.py) |
-| 7 | Training and benchmark, simulation and real video | done | [src/train.py](src/train.py), [src/benchmark.py](src/benchmark.py), [src/evaluate_lane.py](src/evaluate_lane.py) |
+| 7 | Training and benchmark, simulation and real video | done | [src/train.py](src/train.py), [src/benchmark.py](src/benchmark.py), [src/evaluate_lane.py](src/evaluate_lane.py) ([videos](videos/README.md)) |
 | 8 | Testing strategy | done | [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) |
 | 9 | Recorded races: original, overlay, CSV | done | [results](results/README.md) and the release |
 | 10 | Recorded demonstration in class | partly: the university runs are recorded from the car and the screen, not from outside | [video 1](demo/01_FPV_Demonstration.mp4) |
@@ -171,7 +176,8 @@ demo/       the two demonstration videos
 src/        lane.py (detection, frozen controller), path_controller.py (general controller), drive_car.py (real car),
             car_link.py (watchdog), simulator.py, benchmark.py, train.py, evaluate_lane.py, web_app.py (phone), recorder.py, ...
 tests/      automatic tests
-docs/       SRS, architecture, testing strategy, simulator review, phone app, hardware guide; archive/ = old working notes
+docs/       SRS, architecture, testing strategy, simulator review, phone app, hardware guide; archive/ = history, not part of the documentation
+videos/     how to get the course videos for the real-video benchmark (the videos are not in Git)
 results/    CSV, settings and verdict of every long real run
 tools/      small programs to compare controller versions
 config.json, config_general.json    all settings, each with its source (measured, estimated, starter code, chosen)

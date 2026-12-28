@@ -25,7 +25,7 @@ It is a feedback loop: every command changes what the next picture shows. No rou
 | `path_controller.py` | general controller: middle line -> wheel %, speed % | camera, network |
 | `drive_car.py` | the live loop: newest frame, detect, control, send, record | how the line is found |
 | `car_link.py` | separate process: UDP packets, watchdog, stop | the picture |
-| `simulator.py` | virtual car, camera picture, referee (laps, wheels off the road) | which controller drives |
+| `simulator.py` | virtual car, camera picture, referee (laps, approximate check of the lane) | which controller drives |
 | `recorder.py`, `check_recording.py` | two videos and a CSV that match frame by frame | driving |
 | `web_app.py`, `web_page.html` | phone page: start, STOP, live picture, results | steering |
 | `config.py` | reads and checks the settings; every value has a source (`measured`, `estimated`, `starter`, `chosen`) | - |
@@ -67,8 +67,8 @@ Both read the same middle line. The settings file chooses the controller.
 | No new frame or command for 0.3 s, or a UDP error | stop; drive on when it is fine again |
 | The same for 1 s | stop for good; a person must start again |
 | The driving program freezes or crashes | the watchdog is a separate process and still sends stop |
-| Line not seen, frozen controller | hold the wheel and brake; full stop after 10 frames (in a full-steering U-turn it may finish the turn first) |
-| Line not seen, general controller | continue slowly on the remembered line; stop after 10 frames, in a bend after 5 s at the latest |
+| Line not seen, frozen controller | brake from the first frame and turn the wheel back toward straight; full stop after 10 frames. In a real bend it holds the turn and drives slowly, for at most 5 s |
+| Line not seen, general controller | continue slowly on the remembered line; stop after 10 frames, in a bend after 5 s at the latest. Details of both: [SRS 3.1](SRS.md#31-what-each-controller-does-when-the-line-is-not-seen-fr-6) |
 | Car beside a colored mat | stop. **A white board has no such stop**, so a person stands next to the car |
 | The phone is gone for 3 s during a phone run | stop |
 | WiFi is down | no command can reach the car. In our tests with the wheels in the air the car stopped by itself; the time was not measured |
@@ -90,3 +90,9 @@ XOR check in byte 14; `0x80` means center or stop.
 | Distance from dash to dash | 5.8 cm on the home mat | ruler |
 
 Car width (2.5 cm), wheelbase (3 cm) and motor reaction (0.3 s) are estimates.
+
+**The camera focal value is an estimate too.** `controller.focal` = 0.47 is the focal length divided by the picture width. It means a view about
+94 degrees wide (2 x atan(0.5 / 0.47)). We did not calibrate the lens and did not measure this number on our car; the program marks it
+`estimated`. It is used to calculate how far **ahead** a dash is on the floor, and to draw the simulator's picture. If the real lens is different, all
+forward distances in centimetres are wrong by the same factor, and the bends the controller calculates are wrong too. We used the same value in all real runs.
+Lens distortion is not modelled. The guided check for measuring it is in [WINDOWS_HARDWARE_TEST.md](WINDOWS_HARDWARE_TEST.md).

@@ -1,3 +1,5 @@
+> **Historical note, not current documentation.** Written during the project and kept as a record. For the submitted system read the [README](../../README.md).
+
 # Ex4: what the lecturer said in class (Oct 28 to Dec 20, 2026), checked against this project
 
 **Official requirements** are only the 11 tasks, the pass condition and the phone app in the assignment document; their status is in the

@@ -68,13 +68,17 @@ up to the inner line and may touch it.
 |---|---|---|
 | `controls.csv` | yes | `time, frame, wheel, speed`, one row for every camera picture (25 per second), plus `processed` and `line` |
 | `config.json` | yes | the settings of this run |
-| `result.json` | yes | laps, how often off the lane, what we saw, numbers from the CSV |
+| `result.json` | yes | laps, `off` (see below), what we saw, numbers from the CSV |
 | `original.mp4` | in the release | the car's camera, nothing drawn |
 | `overlay.mp4` | in the release | the same pictures with the yellow middle line, wheel and speed |
 
-**Videos of the main runs** (175128, 180858, 181835, 182508, 184418, 171336, 141159, 142716) are in the GitHub release
-[race-evidence](https://github.com/Douha0208/I2SE-Ex4/releases/tag/race-evidence): `original` and `overlay` of every run. In these copies the room
-above the track is blurred because it shows people. Every picture is kept, so **picture N still belongs to CSV row N**. The unchanged files are kept by the team
+**`off` = at how many places a wheel was on or over a side line.** A number is given only when we could judge it from a video filmed from outside, and it
+covers the first lap only (171336: 2 places in its one lap, on or over the inner line). **`null` = unknown**: not filmed from outside, or not clear in the video. `null` never means "no crossing". The only run with
+`0` is 142716.
+
+**Videos of all 25 runs** are in the GitHub release [race-evidence](https://github.com/Douha0208/I2SE-Ex4/releases/tag/race-evidence):
+`race_<run>_original.mp4` and `race_<run>_overlay.mp4`, and all CSV, settings and result files together in `race_csv_and_results.zip`. In these copies the room
+above the track is blurred because it shows people; while somebody lifts the car, the whole picture is blurred. Every picture is kept, so **picture N still belongs to CSV row N**. The unchanged files are kept by the team
 and can be shown to the course staff.
 
 Older runs of 26 December 2026, from before the controller was ready (also incomplete laps), are in the release
@@ -84,7 +88,8 @@ Older runs of 26 December 2026, from before the controller was ready (also incom
 - **Worked:** started from the phone, drove alone, and stopped by itself after 60 s.
 - **No full lap.** The car's camera never shows the start picture again. At the end the car is at the beginning of the last bend. The two good runs
   were at this place after about 36 s (of 40) and 43 s (of 47). At this pace a lap would have taken about 65-67 s (estimate).
-- **The 5 laps typed into the app are not laps.** The markers are 7-10 s apart. The original entry is kept in `result_from_app.json`.
+- **The 5 laps typed into the app are not laps.** The markers are 7-10 s apart. The original entry is kept unchanged in `result_from_app.json`; its
+  `"off": 0` was typed too and is not a judgement of the lane. In `result.json` it is `null`.
 - **Why slower?** (1) The speed was never above exactly 25%, the good runs reached 48-49%, so the slider "Highest speed" was very probably at 25
   and not 50 (the app does not store it). (2) That is the smaller part: for the same motor commands the car also moved about 1.6 times slower than in 142716.
   The battery had been empty about half an hour before, so a weak battery is likely, but it was not measured.

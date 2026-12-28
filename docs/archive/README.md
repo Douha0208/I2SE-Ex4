@@ -1,4 +1,7 @@
-# Working notes (history)
+# History (not part of the documentation)
 
-Notes the team wrote while the project was in progress (24 to 27 December 2026). They are kept as a record and are **not updated**:
-numbers, file names and open items in them describe the day they were written. The current documents are listed in the [README](../../README.md).
+Notes the team wrote while the project was in progress, 24 to 27 December 2026. They are kept only as a record and do **not** describe the submitted system:
+numbers, file names, commands and open items in them belong to the day they were written. Messages between the team members were removed.
+
+**Current documents:** [README](../../README.md), [SRS](../SRS.md), [architecture](../ARCHITECTURE.md), [testing strategy](../TESTING_STRATEGY.md),
+[simulator review](../SIMULATION_REVIEW.md), [phone app](../PHONE_APP.md), [hardware guide](../WINDOWS_HARDWARE_TEST.md), [results](../../results/README.md).

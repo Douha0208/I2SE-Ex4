@@ -3,7 +3,7 @@
 Do the steps in order. Copy each command into **PowerShell**, one at a time. Write results in the [table](#results).
 
 > **Safety.** One person at the laptop, one next to the car. **To stop:** click the small window and press **SPACE**,
-> or press **Ctrl+C** in PowerShell, or pick the car up. **If a step fails, stop there and send us the text or a photo.**
+> or press **Ctrl+C** in PowerShell, or pick the car up. **If a step fails, stop there and find the cause before going on.**
 
 ## A. Install - on both computers, with normal internet
 
